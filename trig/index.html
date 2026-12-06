@@ -1582,7 +1582,31 @@
       // ==========================================
       // 13. BOOTSTRAP APPLICATION
       // ==========================================
+      // Parses the ?theta= link parameter. Accepts degrees (45, 45deg, 45°), radians (1.2rad),
+      // and multiples of pi (pi/4, 3pi/4, 2pi, 0.5π). Bare numbers are degrees. Returns radians or null.
+      function parseThetaParam(raw) {
+        if (raw === null) return null;
+        const m = raw.toLowerCase().replace(/\s+/g, '').replace(/π/g, 'pi').replace(/°/g, 'deg')
+          .match(/^(-?)(\d*\.?\d+)?(pi)?(?:\/(\d*\.?\d+))?(deg|rad)?$/);
+        if (!m || (m[2] === undefined && !m[3]) || (m[3] && m[5] === 'deg')) return null;
+        let value = m[2] !== undefined ? parseFloat(m[2]) : 1;
+        if (m[4] !== undefined) value /= parseFloat(m[4]);
+        if (m[3]) value *= Math.PI;
+        else if (m[5] !== 'rad') value *= Math.PI / 180;
+        if (m[1]) value = -value;
+        return Number.isFinite(value) ? normalizeAngle(value) : null;
+      }
+
+      function applyInitialStateFromURL() {
+        const theta = parseThetaParam(new URLSearchParams(window.location.search).get('theta'));
+        if (theta === null) return;
+        state.theta = theta;
+        state.isPaused = true;
+        updatePauseStatusUI();
+      }
+
       window.addEventListener('load', () => {
+        applyInitialStateFromURL();
         buildExtendedTableDOM();
         buildNotableAnglesDOM();
         resizeCanvases();
