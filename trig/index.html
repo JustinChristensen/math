@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neon Trigonometry & Unit Circle Explorer</title>
+  <title>Trigonometry & Unit Circle Explorer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -105,7 +105,7 @@
         </h1>
       </div>
       <p id="statusText" class="text-xs text-slate-400 mt-0.5">
-        Smooth 4.0s cycle active &bull; Click, drag, or use &larr;/&rarr; to rotate &bull; &uarr;/&darr; speed &bull; Space pause
+        Smooth 8.0s cycle active &bull; Click, drag, or use h/l to rotate &bull; k/j speed &bull; Space pause
       </p>
     </div>
 
@@ -113,7 +113,7 @@
     <div class="flex items-center gap-2 flex-wrap">
       <label
         for="periodInput"
-        title="Full rotation period in seconds; use up/down arrows to speed up/slow down"
+        title="Full rotation period in seconds; use k/j to speed up/slow down"
         class="bg-[#06080f] border border-slate-800 px-2 py-1 text-xs flex items-center gap-1.5 text-slate-400 focus-within:border-[#dfff00]/60 transition-colors"
       >
         <span>Cycle</span>
@@ -123,7 +123,7 @@
           min="0.05"
           max="600"
           step="any"
-          value="4.0"
+          value="8.0"
           aria-label="Rotation period in seconds"
           class="w-12 bg-transparent font-mono-tech text-right text-[#dfff00] font-semibold focus:outline-none"
         />
@@ -278,7 +278,7 @@
       'use strict';
 
       const TWO_PI = Math.PI * 2;
-      const DEFAULT_PERIOD_SEC = 4.0;
+      const DEFAULT_PERIOD_SEC = 8.0;
       const MIN_PERIOD_SEC = 0.05;
       const MAX_PERIOD_SEC = 600;
       const PERIOD_STEP_SEC = 0.1;
@@ -730,6 +730,25 @@
         return null;
       }
 
+      function formatThetaLabel(thetaRad) {
+        const exact = getExactSymbolic(thetaRad);
+        if (state.unitMode === 'rad') {
+          return exact ? exact.angle : `${thetaRad.toFixed(4)} rad`;
+        }
+        if (exact) {
+          const exactDeg = ((Math.round((thetaRad * 180) / Math.PI / 15) * 15) % 360 + 360) % 360;
+          return `${exactDeg}°`;
+        }
+        return `${((thetaRad * 180) / Math.PI).toFixed(2)}°`;
+      }
+
+      function formatCoordLabel(thetaRad, cosV, sinV) {
+        const exact = getExactSymbolic(thetaRad);
+        if (exact) return { x: exact.cos, y: exact.sin };
+        const f = (v) => (Math.abs(v) < 0.00005 ? 0 : v).toFixed(4);
+        return { x: f(cosV), y: f(sinV) };
+      }
+
       function getQuadrantInfo(thetaRad) {
         const deg = (thetaRad * 180) / Math.PI;
         if (Math.abs(deg) < 0.5 || Math.abs(deg - 360) < 0.5) return 'Positive X-Axis (1, 0)';
@@ -952,13 +971,13 @@
         if (state.isPaused) {
           statusDot.classList.remove('cycle-indicator', 'bg-[#dfff00]', 'shadow-[0_0_10px_#dfff00]');
           statusDot.classList.add('bg-[#ffae00]', 'shadow-[0_0_10px_#ffae00]');
-          statusText.textContent = 'Paused • Click, drag, or ←/→ to rotate • ↑/↓ speed • Space to resume';
+          statusText.textContent = 'Paused • Click, drag, or h/l to rotate • k/j speed • Space to resume';
           statusText.classList.add('text-amber-300');
           statusText.classList.remove('text-slate-400');
         } else {
           statusDot.classList.add('cycle-indicator', 'bg-[#dfff00]', 'shadow-[0_0_10px_#dfff00]');
           statusDot.classList.remove('bg-[#ffae00]', 'shadow-[0_0_10px_#ffae00]');
-          statusText.textContent = `Smooth ${periodFormatted}s cycle active • Click, drag, or ←/→ to rotate • ↑/↓ speed • Space to pause`;
+          statusText.textContent = `Smooth ${periodFormatted}s cycle active • Click, drag, or h/l to rotate • k/j speed • Space to pause`;
           statusText.classList.remove('text-amber-300');
           statusText.classList.add('text-slate-400');
         }
@@ -1050,18 +1069,21 @@
       window.addEventListener('keydown', (e) => {
         const tag = document.activeElement && document.activeElement.tagName;
 
-        if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
-            (document.activeElement === periodInput || (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT'))) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        const key = e.key.toLowerCase();
+
+        // k = faster (shorter period), j = slower (longer period)
+        if (key === 'k' || key === 'j') {
           e.preventDefault();
-          const delta = e.key === 'ArrowUp' ? -PERIOD_STEP_SEC : PERIOD_STEP_SEC;
+          const delta = key === 'k' ? -PERIOD_STEP_SEC : PERIOD_STEP_SEC;
           state.rotationPeriodSec = Math.max(MIN_PERIOD_SEC, Math.min(MAX_PERIOD_SEC,
             Math.round((state.rotationPeriodSec + delta) * 1e10) / 1e10));
           periodInput.value = state.rotationPeriodSec.toString();
           updatePauseStatusUI();
           return;
         }
-
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
         if (e.code === 'Space' || e.key === ' ') {
           // Avoid interfering if a button is focused and space activates it
@@ -1073,13 +1095,13 @@
           return;
         }
 
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        if (key !== 'h' && key !== 'l') return;
 
         e.preventDefault();
 
-        // Step by 2° (or 10° when holding Shift); ArrowLeft rotates counter-clockwise (+θ), ArrowRight clockwise (-θ)
+        // Step by 2° (or 10° when holding Shift); h (back) rotates counter-clockwise (+θ), l (forward) clockwise (-θ)
         const stepRad = (e.shiftKey ? 10 : 2) * (Math.PI / 180);
-        const delta = e.key === 'ArrowLeft' ? stepRad : -stepRad;
+        const delta = key === 'h' ? stepRad : -stepRad;
         state.theta = normalizeAngle(state.theta + delta);
       });
 
@@ -1383,6 +1405,53 @@
         // 7. Glowing Sprite Beacons on Key Vertices
         ctx.drawImage(SPRITES.cyan, tipX - 12, cy - 12, 24, 24);
         ctx.drawImage(SPRITES.lime, tipX - 18, tipY - 18, 36, 36);
+        ctx.restore();
+
+        // 8. Text overlays: θ readout (upper left) and coordinate label following the tip
+        ctx.save();
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+
+        const thetaText = `θ = ${formatThetaLabel(theta)}`;
+        const thetaBoxW = ctx.measureText(thetaText).width + 16;
+        ctx.fillStyle = 'rgba(6, 8, 15, 0.85)';
+        ctx.fillRect(12, 12, thetaBoxW, 26);
+        ctx.strokeStyle = 'rgba(223, 255, 0, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(12.5, 12.5, thetaBoxW - 1, 25);
+        ctx.fillStyle = '#dfff00';
+        ctx.fillText(thetaText, 20, 25.5);
+
+        const coord = formatCoordLabel(theta, cosA, sinA);
+        const coordParts = [
+          { text: '(', color: '#ffffff' },
+          { text: coord.x, color: '#00f3ff' },
+          { text: ', ', color: '#ffffff' },
+          { text: coord.y, color: '#ff2a85' },
+          { text: ')', color: '#ffffff' }
+        ];
+        let coordW = 0;
+        for (let i = 0; i < coordParts.length; i++) {
+          coordParts[i].w = ctx.measureText(coordParts[i].text).width;
+          coordW += coordParts[i].w;
+        }
+        const boxW = coordW + 12;
+        const boxH = 20;
+        const anchorX = tipX + cosA * 26;
+        const anchorY = tipY - sinA * 26;
+        const boxX = Math.max(4, Math.min(w - boxW - 4, anchorX - boxW * (1 - cosA) * 0.5));
+        const boxY = Math.max(4, Math.min(h - boxH - 4, anchorY - boxH * (1 + sinA) * 0.5));
+        ctx.fillStyle = 'rgba(6, 8, 15, 0.85)';
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.3)';
+        ctx.strokeRect(boxX + 0.5, boxY + 0.5, boxW - 1, boxH - 1);
+        let textX = boxX + 6;
+        for (let i = 0; i < coordParts.length; i++) {
+          ctx.fillStyle = coordParts[i].color;
+          ctx.fillText(coordParts[i].text, textX, boxY + boxH * 0.5 + 0.5);
+          textX += coordParts[i].w;
+        }
         ctx.restore();
       }
 
