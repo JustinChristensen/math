@@ -54,11 +54,6 @@
       color: var(--neon-lime);
       text-shadow: 0 0 10px rgba(223, 255, 0, 0.4);
     }
-
-    .neon-text-lime {
-      color: var(--neon-lime);
-      text-shadow: 0 0 10px rgba(223, 255, 0, 0.4);
-    }
     .neon-text-cyan {
       color: var(--neon-cyan);
       text-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
@@ -66,6 +61,14 @@
     .neon-text-magenta {
       color: var(--neon-magenta);
       text-shadow: 0 0 10px rgba(255, 42, 133, 0.4);
+    }
+    .neon-text-purple {
+      color: var(--neon-purple);
+      text-shadow: 0 0 10px rgba(184, 77, 255, 0.45);
+    }
+    .neon-text-amber {
+      color: var(--neon-amber);
+      text-shadow: 0 0 10px rgba(255, 174, 0, 0.45);
     }
 
     .canvas-container {
@@ -192,8 +195,41 @@
         </div>
       </div>
 
-      <!-- Scrollable Content Area: Extended Trig Table + Clickable Standard Angles -->
-      <div class="flex-1 overflow-y-auto flex flex-col divide-y divide-slate-800/80">
+      <!-- Left Panel View Switcher Bar -->
+      <div class="flex items-center justify-between px-3 py-1.5 bg-[#0a0e19] border-b border-slate-800/80 shrink-0 gap-2">
+        <div class="flex items-center gap-1" role="tablist" aria-label="Reference View Switcher">
+          <button
+            id="tabFunctionsBtn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="px-2.5 py-1 text-xs font-semibold transition-all bg-[#dfff00]/15 text-[#dfff00] border border-[#dfff00]/35"
+          >
+            Functions &amp; Angles
+          </button>
+          <button
+            id="tabIdentitiesBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="px-2.5 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent"
+          >
+            Identities Lab
+          </button>
+        </div>
+
+        <button
+          id="clearOverlayBtn"
+          type="button"
+          class="hidden px-2 py-0.5 text-[11px] font-mono-tech text-purple-200 bg-purple-950/50 border border-purple-500/40 hover:bg-purple-900/50 transition"
+          title="Clear active geometric overlay"
+        >
+          Clear Overlay &times;
+        </button>
+      </div>
+
+      <!-- VIEW 1: Scrollable Content Area: Extended Trig Table + Clickable Standard Angles -->
+      <div id="viewFunctions" class="flex-1 overflow-y-auto flex flex-col divide-y divide-slate-800/80">
         
         <!-- Extended Trigonometric Functions Table -->
         <div class="bg-[#080b14]">
@@ -235,6 +271,46 @@
         </div>
 
       </div>
+
+      <!-- VIEW 2: Interactive Trigonometric Identities Lab -->
+      <div id="viewIdentities" class="hidden flex-1 overflow-y-auto flex flex-col divide-y divide-slate-800/80 bg-[#080b14]">
+        
+        <!-- Two-Angle (α & β) Control Strip (Active when Sum & Difference is inspected or toggled) -->
+        <div id="betaControlStrip" class="px-3 py-2 bg-[#0b101d] border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs">
+            <button
+              id="toggleBetaBtn"
+              type="button"
+              class="px-2 py-0.5 font-mono-tech text-[11px] font-semibold border border-purple-500/40 bg-purple-950/30 text-purple-200 hover:bg-purple-900/40 transition flex items-center gap-1.5"
+              title="Enable a second draggable angle β on the unit circle for Sum & Difference identities"
+            >
+              <span id="betaDot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+              <span>2nd Ray &beta;</span>
+            </button>
+            <span class="text-slate-400 text-[11px]">Let <span class="text-[#dfff00] font-mono-tech">&alpha; = &theta;</span>; drag <span class="text-[#b84dff] font-mono-tech">&beta;</span> on circle or slide:</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="betaReadout" class="font-mono-tech text-xs font-semibold text-[#b84dff] whitespace-nowrap text-right">π/6 (30.0°)</span>
+            <input
+              id="betaSlider"
+              type="range"
+              min="0"
+              max="6.283185307179586"
+              step="0.001"
+              value="0.5235987755982988"
+              aria-label="Second angle beta"
+              class="w-24 sm:w-28 shrink-0 accent-[#b84dff] cursor-pointer"
+            />
+          </div>
+        </div>
+
+        <!-- Categorized Identities Container -->
+        <div id="identitiesContainer" class="divide-y divide-slate-800/80">
+          <!-- Populated once at startup -->
+        </div>
+
+      </div>
     </section>
 
     <!-- RIGHT 50%: Vertically Stacked Equal-Height Canvases -->
@@ -246,6 +322,10 @@
           <span class="text-[#00f3ff]">■ cos(&theta;)</span>
           <span class="text-[#ff2a85]">■ sin(&theta;)</span>
           <span class="text-[#dfff00]">■ r = 1</span>
+        </div>
+        <!-- Active Identity Visual Proof Banner on Unit Circle -->
+        <div id="canvasOverlayBadge" class="hidden absolute bottom-3 left-3 right-3 sm:right-auto z-10 pointer-events-none bg-[#06080f]/90 border border-purple-500/40 px-2.5 py-1.5 text-xs font-mono-tech text-slate-200">
+          <span class="text-[#b84dff] font-bold">PROOF:</span> <span id="canvasOverlayText"></span>
         </div>
         <div id="unitCircleWrapper" class="canvas-container">
           <canvas id="unitCircleCanvas"></canvas>
@@ -290,10 +370,15 @@
       // ==========================================
       const state = {
         theta: Math.PI / 4,          // Start at the pi/4 intersection
+        beta: Math.PI / 6,           // Secondary angle beta (30 deg) for Sum & Difference
         unitMode: 'rad',             // 'rad' | 'deg'
+        leftTab: 'functions',        // 'functions' | 'identities'
+        activeIdentityId: null,      // Currently visualized identity overlay ID
+        showBetaRay: false,          // Whether secondary draggable angle beta is active
         rotationPeriodSec: DEFAULT_PERIOD_SEC,
         isPaused: false,
         isDraggingUnit: false,
+        draggingTarget: 'theta',     // 'theta' | 'beta'
         isDraggingWave: false,
         showGeoLines: true,
         lastTimestamp: 0,
@@ -302,7 +387,7 @@
         activeNotableIndex: -1
       };
 
-      // Notable angles reference table (including Khan Academy intersection points)
+      // Notable angles reference table (including intersection points)
       const NOTABLE_ANGLES = [
         { rad: 0,                  deg: 0,   radLabel: '0',     cos: '1',     sin: '0',     tan: '0',   note: 'Origin (1, 0)',          intersect: false },
         { rad: Math.PI / 6,        deg: 30,  radLabel: 'π/6',   cos: '√3/2',  sin: '1/2',   tan: '√3/3',note: '30° Reference',          intersect: false },
@@ -375,6 +460,19 @@
       const notableAnglesBody = document.getElementById('notableAnglesBody');
       const thAngleUnit = document.getElementById('thAngleUnit');
 
+      const tabFunctionsBtn = document.getElementById('tabFunctionsBtn');
+      const tabIdentitiesBtn = document.getElementById('tabIdentitiesBtn');
+      const viewFunctions = document.getElementById('viewFunctions');
+      const viewIdentities = document.getElementById('viewIdentities');
+      const identitiesContainer = document.getElementById('identitiesContainer');
+      const clearOverlayBtn = document.getElementById('clearOverlayBtn');
+      const toggleBetaBtn = document.getElementById('toggleBetaBtn');
+      const betaDot = document.getElementById('betaDot');
+      const betaSlider = document.getElementById('betaSlider');
+      const betaReadout = document.getElementById('betaReadout');
+      const canvasOverlayBadge = document.getElementById('canvasOverlayBadge');
+      const canvasOverlayText = document.getElementById('canvasOverlayText');
+
       // ==========================================
       // 3. PRE-RENDERED GLOW SPRITES (ZERO SHADOWBLUR)
       // ==========================================
@@ -398,6 +496,8 @@
         lime: createGlowSprite(64, 'rgba(255,255,255,1)', 'rgba(223,255,0,0.85)', 'rgba(223,255,0,0.18)'),
         cyan: createGlowSprite(48, 'rgba(255,255,255,1)', 'rgba(0,243,255,0.85)', 'rgba(0,243,255,0.15)'),
         magenta: createGlowSprite(48, 'rgba(255,255,255,1)', 'rgba(255,42,133,0.85)', 'rgba(255,42,133,0.15)'),
+        purple: createGlowSprite(56, 'rgba(255,255,255,1)', 'rgba(184,77,255,0.9)', 'rgba(184,77,255,0.2)'),
+        amber: createGlowSprite(48, 'rgba(255,255,255,1)', 'rgba(255,174,0,0.9)', 'rgba(255,174,0,0.18)'),
         sparkLime: createGlowSprite(24, 'rgba(255,255,240,1)', 'rgba(223,255,0,0.8)', 'rgba(223,255,0,0.1)'),
         sparkWhite: createGlowSprite(24, 'rgba(255,255,255,1)', 'rgba(210,255,180,0.8)', 'rgba(223,255,0,0.1)')
       };
@@ -882,6 +982,450 @@
         notableAnglesBody.appendChild(frag);
       }
 
+      // ==========================================
+      // 7B. INTERACTIVE TRIGONOMETRIC IDENTITIES LAB
+      // ==========================================
+      const IDENTITY_CATEGORIES = [
+        {
+          id: 'pythagorean',
+          title: 'Pythagorean Identities',
+          subtitle: 'Derived from x² + y² = r² on the unit circle',
+          items: [
+            {
+              id: 'pyth_main',
+              lhs: 'sin²(θ) + cos²(θ)',
+              rhs: '1',
+              overlayType: 'pythagorean_main',
+              proofHint: 'Right triangle legs sin²(θ) + cos²(θ) = hypotenuse² (1²)',
+              evalFn: (t) => {
+                const s2 = Math.sin(t) ** 2;
+                const c2 = Math.cos(t) ** 2;
+                return { lhsStr: `${formatNum(s2)} + ${formatNum(c2)}`, rhsStr: formatNum(s2 + c2) };
+              }
+            },
+            {
+              id: 'pyth_tan',
+              lhs: '1 + tan²(θ)',
+              rhs: 'sec²(θ)',
+              overlayType: 'pythagorean_tan',
+              proofHint: 'Tangent segment & secant hypotenuse on x = ±1 form a right triangle',
+              evalFn: (t) => {
+                const c = Math.cos(t);
+                if (Math.abs(c) < EPSILON) return { lhsStr: 'undef', rhsStr: 'undef' };
+                const tan2 = (Math.sin(t) / c) ** 2;
+                const sec2 = (1 / c) ** 2;
+                return { lhsStr: `1 + ${formatNum(tan2)}`, rhsStr: formatNum(sec2) };
+              }
+            },
+            {
+              id: 'pyth_cot',
+              lhs: '1 + cot²(θ)',
+              rhs: 'csc²(θ)',
+              overlayType: 'pythagorean_cot',
+              proofHint: 'Cotangent segment & cosecant hypotenuse on y = ±1 form a right triangle',
+              evalFn: (t) => {
+                const s = Math.sin(t);
+                if (Math.abs(s) < EPSILON) return { lhsStr: 'undef', rhsStr: 'undef' };
+                const cot2 = (Math.cos(t) / s) ** 2;
+                const csc2 = (1 / s) ** 2;
+                return { lhsStr: `1 + ${formatNum(cot2)}`, rhsStr: formatNum(csc2) };
+              }
+            }
+          ]
+        },
+        {
+          id: 'quotient_reciprocal',
+          title: 'Reciprocal & Quotient Identities',
+          subtitle: 'Fundamental ratios of sine and cosine',
+          items: [
+            {
+              id: 'quot_tan',
+              lhs: 'tan(θ)',
+              rhs: 'sin(θ) / cos(θ)',
+              overlayType: 'pythagorean_tan',
+              proofHint: 'Similar triangles: sin(θ)/cos(θ) = tan(θ)/1',
+              evalFn: (t) => {
+                const s = Math.sin(t), c = Math.cos(t);
+                if (Math.abs(c) < EPSILON) return { lhsStr: 'undef', rhsStr: 'undef' };
+                return { lhsStr: formatNum(s / c), rhsStr: `${formatNum(s)} / ${formatNum(c)}` };
+              }
+            },
+            {
+              id: 'quot_cot',
+              lhs: 'cot(θ)',
+              rhs: 'cos(θ) / sin(θ)',
+              overlayType: 'pythagorean_cot',
+              proofHint: 'Similar triangles: cos(θ)/sin(θ) = cot(θ)/1',
+              evalFn: (t) => {
+                const s = Math.sin(t), c = Math.cos(t);
+                if (Math.abs(s) < EPSILON) return { lhsStr: 'undef', rhsStr: 'undef' };
+                return { lhsStr: formatNum(c / s), rhsStr: `${formatNum(c)} / ${formatNum(s)}` };
+              }
+            },
+            {
+              id: 'rec_csc',
+              lhs: 'csc(θ)',
+              rhs: '1 / sin(θ)',
+              overlayType: 'pythagorean_cot',
+              proofHint: 'Cosecant is the Y-axis intercept length of the tangent line',
+              evalFn: (t) => {
+                const s = Math.sin(t);
+                if (Math.abs(s) < EPSILON) return { lhsStr: 'undef', rhsStr: 'undef' };
+                return { lhsStr: formatNum(1 / s), rhsStr: `1 / ${formatNum(s)}` };
+              }
+            },
+            {
+              id: 'rec_sec',
+              lhs: 'sec(θ)',
+              rhs: '1 / cos(θ)',
+              overlayType: 'pythagorean_tan',
+              proofHint: 'Secant is the X-axis intercept length of the tangent line',
+              evalFn: (t) => {
+                const c = Math.cos(t);
+                if (Math.abs(c) < EPSILON) return { lhsStr: 'undef', rhsStr: 'undef' };
+                return { lhsStr: formatNum(1 / c), rhsStr: `1 / ${formatNum(c)}` };
+              }
+            }
+          ]
+        },
+        {
+          id: 'even_odd_cofunction',
+          title: 'Even/Odd & Co-Function Symmetry',
+          subtitle: 'Reflections across X-axis (−θ) and y = x diagonal (π/2 − θ)',
+          items: [
+            {
+              id: 'even_cos',
+              lhs: 'cos(−θ)',
+              rhs: 'cos(θ)',
+              overlayType: 'neg_theta',
+              proofHint: 'Mirror ray at −θ shares the exact same X-coordinate cos(θ)',
+              evalFn: (t) => ({ lhsStr: formatNum(Math.cos(-t)), rhsStr: formatNum(Math.cos(t)) })
+            },
+            {
+              id: 'odd_sin',
+              lhs: 'sin(−θ)',
+              rhs: '−sin(θ)',
+              overlayType: 'neg_theta',
+              proofHint: 'Mirror ray at −θ has opposite vertical height −sin(θ)',
+              evalFn: (t) => ({ lhsStr: formatNum(Math.sin(-t)), rhsStr: formatNum(-Math.sin(t)) })
+            },
+            {
+              id: 'cof_sin',
+              lhs: 'sin(π/2 − θ)',
+              rhs: 'cos(θ)',
+              overlayType: 'cofunction',
+              proofHint: 'Complementary ray (π/2 − θ) swaps X and Y coordinates across y = x',
+              evalFn: (t) => ({ lhsStr: formatNum(Math.sin(Math.PI / 2 - t)), rhsStr: formatNum(Math.cos(t)) })
+            },
+            {
+              id: 'cof_cos',
+              lhs: 'cos(π/2 − θ)',
+              rhs: 'sin(θ)',
+              overlayType: 'cofunction',
+              proofHint: 'Complementary ray (π/2 − θ) swaps X and Y coordinates across y = x',
+              evalFn: (t) => ({ lhsStr: formatNum(Math.cos(Math.PI / 2 - t)), rhsStr: formatNum(Math.sin(t)) })
+            }
+          ]
+        },
+        {
+          id: 'double_half',
+          title: 'Double-Angle & Half-Angle Identities',
+          subtitle: 'Frequency doubling (2θ) and bisection (θ/2) projections',
+          items: [
+            {
+              id: 'dbl_sin',
+              lhs: 'sin(2θ)',
+              rhs: '2·sin(θ)·cos(θ)',
+              overlayType: 'double_angle',
+              proofHint: '2θ ray sweeps twice as fast around the unit circle & wave chart',
+              evalFn: (t) => {
+                const s = Math.sin(t), c = Math.cos(t);
+                return { lhsStr: formatNum(Math.sin(2 * t)), rhsStr: formatNum(2 * s * c) };
+              }
+            },
+            {
+              id: 'dbl_cos',
+              lhs: 'cos(2θ)',
+              rhs: 'cos²(θ) − sin²(θ)',
+              overlayType: 'double_angle',
+              proofHint: 'X-projection of the 2θ ray equals cos²(θ) − sin²(θ)',
+              evalFn: (t) => {
+                const s = Math.sin(t), c = Math.cos(t);
+                return { lhsStr: formatNum(Math.cos(2 * t)), rhsStr: formatNum(c * c - s * s) };
+              }
+            },
+            {
+              id: 'half_sin',
+              lhs: 'sin²(θ/2)',
+              rhs: '(1 − cos(θ)) / 2',
+              overlayType: 'half_angle',
+              proofHint: 'Half-angle ray θ/2 bisects the central angle between 0 and θ',
+              evalFn: (t) => {
+                const lhs = Math.sin(t * 0.5) ** 2;
+                const rhs = (1 - Math.cos(t)) * 0.5;
+                return { lhsStr: formatNum(lhs), rhsStr: formatNum(rhs) };
+              }
+            },
+            {
+              id: 'half_cos',
+              lhs: 'cos²(θ/2)',
+              rhs: '(1 + cos(θ)) / 2',
+              overlayType: 'half_angle',
+              proofHint: 'Half-angle ray θ/2 bisects the central angle between 0 and θ',
+              evalFn: (t) => {
+                const lhs = Math.cos(t * 0.5) ** 2;
+                const rhs = (1 + Math.cos(t)) * 0.5;
+                return { lhsStr: formatNum(lhs), rhsStr: formatNum(rhs) };
+              }
+            }
+          ]
+        },
+        {
+          id: 'sum_diff',
+          title: 'Sum & Difference Identities (α = θ, β)',
+          subtitle: 'Interactive two-angle mode — drag purple β ray on the unit circle',
+          requiresBeta: true,
+          items: [
+            {
+              id: 'sum_sin',
+              lhs: 'sin(α + β)',
+              rhs: 'sin α cos β + cos α sin β',
+              overlayType: 'sum_angle',
+              proofHint: 'Combined angle α + β shown in amber; β in purple',
+              evalFn: (a, b) => ({
+                lhsStr: formatNum(Math.sin(a + b)),
+                rhsStr: formatNum(Math.sin(a) * Math.cos(b) + Math.cos(a) * Math.sin(b))
+              })
+            },
+            {
+              id: 'diff_sin',
+              lhs: 'sin(α − β)',
+              rhs: 'sin α cos β − cos α sin β',
+              overlayType: 'diff_angle',
+              proofHint: 'Difference angle α − β shown in amber; β in purple',
+              evalFn: (a, b) => ({
+                lhsStr: formatNum(Math.sin(a - b)),
+                rhsStr: formatNum(Math.sin(a) * Math.cos(b) - Math.cos(a) * Math.sin(b))
+              })
+            },
+            {
+              id: 'sum_cos',
+              lhs: 'cos(α + β)',
+              rhs: 'cos α cos β − sin α sin β',
+              overlayType: 'sum_angle',
+              proofHint: 'Combined angle α + β shown in amber; β in purple',
+              evalFn: (a, b) => ({
+                lhsStr: formatNum(Math.cos(a + b)),
+                rhsStr: formatNum(Math.cos(a) * Math.cos(b) - Math.sin(a) * Math.sin(b))
+              })
+            },
+            {
+              id: 'diff_cos',
+              lhs: 'cos(α − β)',
+              rhs: 'cos α cos β + sin α sin β',
+              overlayType: 'diff_angle',
+              proofHint: 'Chord distance between α and β depends solely on cos(α − β)',
+              evalFn: (a, b) => ({
+                lhsStr: formatNum(Math.cos(a - b)),
+                rhsStr: formatNum(Math.cos(a) * Math.cos(b) + Math.sin(a) * Math.sin(b))
+              })
+            }
+          ]
+        }
+      ];
+
+      const identityDomRefs = {};
+      const identityLookup = {};
+
+      function setBetaRayEnabled(enabled) {
+        state.showBetaRay = enabled;
+        if (enabled) {
+          toggleBetaBtn.classList.add('bg-purple-900/60', 'border-purple-400');
+          betaDot.classList.remove('bg-slate-600');
+          betaDot.classList.add('bg-[#b84dff]', 'shadow-[0_0_8px_#b84dff]');
+        } else {
+          toggleBetaBtn.classList.remove('bg-purple-900/60', 'border-purple-400');
+          betaDot.classList.add('bg-slate-600');
+          betaDot.classList.remove('bg-[#b84dff]', 'shadow-[0_0_8px_#b84dff]');
+        }
+      }
+
+      function setActiveIdentityOverlay(identityId) {
+        if (state.activeIdentityId === identityId) {
+          state.activeIdentityId = null;
+        } else {
+          state.activeIdentityId = identityId;
+        }
+
+        // Update active highlight on identity cards
+        Object.keys(identityDomRefs).forEach((id) => {
+          const ref = identityDomRefs[id];
+          if (id === state.activeIdentityId) {
+            ref.rowEl.classList.add('bg-[#b84dff]/15', 'ring-1', 'ring-inset', 'ring-[#b84dff]/60');
+            ref.eyeBadge.textContent = 'Visualizing';
+            ref.eyeBadge.className = 'text-[10px] font-mono-tech px-1.5 py-0.5 bg-[#b84dff]/30 text-purple-200 border border-purple-400/50';
+          } else {
+            ref.rowEl.classList.remove('bg-[#b84dff]/15', 'ring-1', 'ring-inset', 'ring-[#b84dff]/60');
+            ref.eyeBadge.textContent = 'Inspect';
+            ref.eyeBadge.className = 'text-[10px] font-mono-tech px-1.5 py-0.5 bg-slate-900 text-slate-400 border border-slate-800 group-hover:text-purple-200 group-hover:border-purple-500/40';
+          }
+        });
+
+        if (state.activeIdentityId && identityLookup[state.activeIdentityId]) {
+          const item = identityLookup[state.activeIdentityId];
+          clearOverlayBtn.classList.remove('hidden');
+          canvasOverlayBadge.classList.remove('hidden');
+          canvasOverlayText.textContent = `${item.lhs} = ${item.rhs} — ${item.proofHint}`;
+          if (item.requiresBeta && !state.showBetaRay) {
+            setBetaRayEnabled(true);
+          }
+        } else {
+          clearOverlayBtn.classList.add('hidden');
+          canvasOverlayBadge.classList.add('hidden');
+        }
+      }
+
+      function buildIdentitiesDOM() {
+        const frag = document.createDocumentFragment();
+        for (let c = 0; c < IDENTITY_CATEGORIES.length; c++) {
+          const cat = IDENTITY_CATEGORIES[c];
+          const section = document.createElement('div');
+          section.className = 'flex flex-col';
+
+          // Category Header
+          const header = document.createElement('div');
+          header.className = 'px-3 py-2 bg-[#0a0e19] border-b border-slate-800/80 flex items-center justify-between gap-2';
+          const titleWrap = document.createElement('div');
+          const h3 = document.createElement('h2');
+          h3.className = 'text-xs font-bold uppercase tracking-wider text-slate-200';
+          h3.textContent = cat.title;
+          const sub = document.createElement('p');
+          sub.className = 'text-[11px] text-slate-400';
+          sub.textContent = cat.subtitle;
+          titleWrap.appendChild(h3);
+          titleWrap.appendChild(sub);
+          header.appendChild(titleWrap);
+          section.appendChild(header);
+
+          // Identity Rows
+          const list = document.createElement('div');
+          list.className = 'divide-y divide-slate-800/50';
+
+          for (let i = 0; i < cat.items.length; i++) {
+            const item = cat.items[i];
+            item.requiresBeta = Boolean(cat.requiresBeta);
+            identityLookup[item.id] = item;
+
+            const row = document.createElement('div');
+            row.className = 'group px-3 py-2.5 cursor-pointer hover:bg-slate-800/35 transition-colors flex flex-col gap-1';
+
+            // Top line: Symbolic Formula + Inspect Button
+            const topRow = document.createElement('div');
+            topRow.className = 'flex items-center justify-between gap-2';
+
+            const formulaEl = document.createElement('div');
+            formulaEl.className = 'font-mono-tech text-xs sm:text-sm font-semibold text-white';
+            formulaEl.innerHTML = `<span class="text-[#00f3ff]">${item.lhs}</span> <span class="text-slate-500">=</span> <span class="text-[#dfff00]">${item.rhs}</span>`;
+
+            const eyeBadge = document.createElement('span');
+            eyeBadge.className = 'text-[10px] font-mono-tech px-1.5 py-0.5 bg-slate-900 text-slate-400 border border-slate-800 group-hover:text-purple-200 group-hover:border-purple-500/40';
+            eyeBadge.textContent = 'Inspect';
+
+            topRow.appendChild(formulaEl);
+            topRow.appendChild(eyeBadge);
+
+            // Bottom line: Live Numerical Proof (LHS = RHS)
+            const proofRow = document.createElement('div');
+            proofRow.className = 'flex items-center justify-between text-[11px] font-mono-tech text-slate-400';
+
+            const liveEvalEl = document.createElement('span');
+            liveEvalEl.className = 'text-slate-300';
+            liveEvalEl.textContent = '0.0000 = 0.0000';
+
+            const verifiedTag = document.createElement('span');
+            verifiedTag.className = 'text-emerald-400/80 text-[10px]';
+            verifiedTag.textContent = '✓ Live Proof';
+
+            proofRow.appendChild(liveEvalEl);
+            proofRow.appendChild(verifiedTag);
+
+            row.appendChild(topRow);
+            row.appendChild(proofRow);
+
+            row.addEventListener('click', () => {
+              setActiveIdentityOverlay(item.id);
+            });
+
+            list.appendChild(row);
+            identityDomRefs[item.id] = { rowEl: row, eyeBadge, liveEvalEl, verifiedTag };
+          }
+
+          section.appendChild(list);
+          frag.appendChild(section);
+        }
+
+        identitiesContainer.innerHTML = '';
+        identitiesContainer.appendChild(frag);
+      }
+
+      function updateIdentitiesLiveValues() {
+        // Always update beta readout if visible
+        const betaDeg = ((state.beta * 180) / Math.PI).toFixed(1);
+        const exactBeta = getExactSymbolic(state.beta);
+        const betaText = exactBeta ? `${exactBeta.angle} (${betaDeg}°)` : `${state.beta.toFixed(2)} rad (${betaDeg}°)`;
+        setTextCached('betaReadout', betaReadout, betaText);
+
+        if (state.leftTab !== 'identities') return;
+
+        const theta = state.theta;
+        const beta = state.beta;
+        for (let c = 0; c < IDENTITY_CATEGORIES.length; c++) {
+          const items = IDENTITY_CATEGORIES[c].items;
+          for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const res = item.evalFn(theta, beta);
+            const refs = identityDomRefs[item.id];
+            const evalText = `${res.lhsStr}  =  ${res.rhsStr}`;
+            setTextCached(`id_eval_${item.id}`, refs.liveEvalEl, evalText);
+            const isUndef = res.lhsStr === 'undef' || res.rhsStr === 'undef';
+            setTextCached(`id_tag_${item.id}`, refs.verifiedTag, isUndef ? 'Asymptote (undef)' : '✓ LHS = RHS');
+          }
+        }
+      }
+
+      function setLeftTab(tab) {
+        if (state.leftTab === tab) return;
+        state.leftTab = tab;
+        if (tab === 'functions') {
+          tabFunctionsBtn.className = 'px-2.5 py-1 text-xs font-semibold transition-all bg-[#dfff00]/15 text-[#dfff00] border border-[#dfff00]/35';
+          tabFunctionsBtn.setAttribute('aria-selected', 'true');
+          tabIdentitiesBtn.className = 'px-2.5 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent';
+          tabIdentitiesBtn.setAttribute('aria-selected', 'false');
+          viewFunctions.classList.remove('hidden');
+          viewIdentities.classList.add('hidden');
+        } else {
+          tabIdentitiesBtn.className = 'px-2.5 py-1 text-xs font-semibold transition-all bg-[#dfff00]/15 text-[#dfff00] border border-[#dfff00]/35';
+          tabIdentitiesBtn.setAttribute('aria-selected', 'true');
+          tabFunctionsBtn.className = 'px-2.5 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent';
+          tabFunctionsBtn.setAttribute('aria-selected', 'false');
+          viewIdentities.classList.remove('hidden');
+          viewFunctions.classList.add('hidden');
+          updateIdentitiesLiveValues();
+        }
+      }
+
+      tabFunctionsBtn.addEventListener('click', () => setLeftTab('functions'));
+      tabIdentitiesBtn.addEventListener('click', () => setLeftTab('identities'));
+      clearOverlayBtn.addEventListener('click', () => setActiveIdentityOverlay(null));
+
+      toggleBetaBtn.addEventListener('click', () => {
+        setBetaRayEnabled(!state.showBetaRay);
+      });
+
+      betaSlider.addEventListener('input', () => {
+        state.beta = normalizeAngle(parseFloat(betaSlider.value));
+      });
+
       function updateNotableAnglesUnitLabels() {
         thAngleUnit.textContent = state.unitMode === 'rad' ? 'θ (Rad)' : 'θ (Deg)';
         for (let i = 0; i < NOTABLE_ANGLES.length; i++) {
@@ -1047,14 +1591,36 @@
         return norm;
       }
 
-      function scrubUnitFromEvent(e) {
+      function scrubUnitFromEvent(e, isInitialDown = false) {
         const rect = unitCanvas.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
         const dx = x - unitMetrics.cx;
         const dy = unitMetrics.cy - y; // Invert Y so upward is positive
+
+        // If 2nd ray beta is active, check if pointer grabs near beta's tip first
+        if (isInitialDown && state.showBetaRay) {
+          const betaTipX = unitMetrics.cx + Math.cos(state.beta) * unitMetrics.R;
+          const betaTipY = unitMetrics.cy - Math.sin(state.beta) * unitMetrics.R;
+          const thetaTipX = unitMetrics.cx + Math.cos(state.theta) * unitMetrics.R;
+          const thetaTipY = unitMetrics.cy - Math.sin(state.theta) * unitMetrics.R;
+          const distBeta = Math.hypot(x - betaTipX, y - betaTipY);
+          const distTheta = Math.hypot(x - thetaTipX, y - thetaTipY);
+          if (distBeta < 28 && distBeta < distTheta) {
+            state.draggingTarget = 'beta';
+          } else {
+            state.draggingTarget = 'theta';
+          }
+        }
+
         const rawAngle = Math.atan2(dy, dx);
-        state.theta = applyQuarterPiSnap(rawAngle);
+        const snapped = applyQuarterPiSnap(rawAngle);
+        if (state.draggingTarget === 'beta' && state.showBetaRay) {
+          state.beta = snapped;
+          betaSlider.value = snapped.toString();
+        } else {
+          state.theta = snapped;
+        }
       }
 
       function scrubWaveFromEvent(e) {
@@ -1108,18 +1674,20 @@
       // Unit Circle pointer interactions
       unitCanvas.addEventListener('pointerdown', (e) => {
         state.isDraggingUnit = true;
+        state.draggingTarget = 'theta';
         unitCanvas.setPointerCapture(e.pointerId);
-        scrubUnitFromEvent(e);
+        scrubUnitFromEvent(e, true);
       });
 
       unitCanvas.addEventListener('pointermove', (e) => {
         if (!state.isDraggingUnit) return;
-        scrubUnitFromEvent(e);
+        scrubUnitFromEvent(e, false);
       });
 
       unitCanvas.addEventListener('pointerup', (e) => {
         if (state.isDraggingUnit) {
           state.isDraggingUnit = false;
+          state.draggingTarget = 'theta';
           if (unitCanvas.hasPointerCapture(e.pointerId)) {
             unitCanvas.releasePointerCapture(e.pointerId);
           }
@@ -1423,6 +1991,9 @@
         ctx.fillStyle = '#dfff00';
         ctx.fillText(thetaText, 20, 25.5);
 
+        // 9. Secondary Beta Ray & Active Identity Visual Proof Overlays
+        drawUnitIdentityOverlays(ctx, cx, cy, R, theta, cosA, sinA, tipX, tipY);
+
         const coord = formatCoordLabel(theta, cosA, sinA);
         const coordParts = [
           { text: '(', color: '#ffffff' },
@@ -1453,6 +2024,190 @@
           textX += coordParts[i].w;
         }
         ctx.restore();
+      }
+
+      // Helper to render secondary ray β and active identity visual proofs on the Unit Circle
+      function drawUnitIdentityOverlays(ctx, cx, cy, R, theta, cosA, sinA, tipX, tipY) {
+        const activeItem = state.activeIdentityId ? identityLookup[state.activeIdentityId] : null;
+        const overlayType = activeItem ? activeItem.overlayType : null;
+
+        // Helper for drawing a secondary dashed ray with glowing tip
+        function drawGhostRay(angle, color, label, drawProjections = true) {
+          const gx = cx + Math.cos(angle) * R;
+          const gy = cy - Math.sin(angle) * R;
+
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(gx, gy);
+          ctx.stroke();
+
+          if (drawProjections) {
+            ctx.lineWidth = 1.3;
+            ctx.globalAlpha = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(gx, gy);
+            ctx.lineTo(gx, cy);
+            ctx.moveTo(gx, gy);
+            ctx.lineTo(cx, gy);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Glowing tip dot
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 5, 0, TWO_PI);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(gx, gy, 2, 0, TWO_PI);
+          ctx.fill();
+
+          if (label) {
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            const lx = cx + Math.cos(angle) * (R + 18);
+            const ly = cy - Math.sin(angle) * (R + 18);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = color;
+            ctx.fillText(label, lx, ly);
+          }
+          ctx.restore();
+        }
+
+        // Render draggable 2nd ray β if enabled
+        if (state.showBetaRay) {
+          drawGhostRay(state.beta, '#b84dff', 'β', true);
+        }
+
+        if (!overlayType) return;
+
+        if (overlayType === 'pythagorean_main') {
+          // Highlight the right triangle with bold neon glow & leg annotations
+          ctx.save();
+          ctx.fillStyle = 'rgba(223, 255, 0, 0.14)';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(tipX, cy);
+          ctx.lineTo(tipX, tipY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          if (Math.abs(cosA) * R > 28) {
+            ctx.fillStyle = '#00f3ff';
+            ctx.fillText('cos²θ', (cx + tipX) * 0.5, cy + (sinA >= 0 ? 14 : -12));
+          }
+          if (Math.abs(sinA) * R > 24) {
+            ctx.fillStyle = '#ff2a85';
+            ctx.fillText('sin²θ', tipX + (cosA >= 0 ? 24 : -24), (cy + tipY) * 0.5);
+          }
+          ctx.restore();
+        } else if (overlayType === 'pythagorean_tan') {
+          // Highlight tan(θ) and sec(θ) triangle on x = ±1
+          if (Math.abs(cosA) > 0.14) {
+            const signX = cosA >= 0 ? 1 : -1;
+            const tanX = cx + signX * R;
+            const tanY = cy - (sinA / cosA) * signX * R;
+            if (Math.abs(tanY - cy) < unitMetrics.h * 1.4) {
+              ctx.save();
+              ctx.fillStyle = 'rgba(255, 174, 0, 0.14)';
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(tanX, cy);
+              ctx.lineTo(tanX, tanY);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.strokeStyle = '#ffae00';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(tanX, tanY);
+              ctx.stroke();
+
+              ctx.font = '700 11px "JetBrains Mono", monospace';
+              ctx.fillStyle = '#ffae00';
+              ctx.fillText('tan(θ)', tanX + (signX > 0 ? 24 : -24), (cy + tanY) * 0.5);
+              ctx.restore();
+            }
+          }
+        } else if (overlayType === 'pythagorean_cot') {
+          // Highlight cot(θ) and csc(θ) triangle on y = ±1
+          if (Math.abs(sinA) > 0.14) {
+            const signY = sinA >= 0 ? 1 : -1;
+            const cotY = cy - signY * R;
+            const cotX = cx + (cosA / sinA) * signY * R;
+            if (Math.abs(cotX - cx) < unitMetrics.w * 1.4) {
+              ctx.save();
+              ctx.fillStyle = 'rgba(184, 77, 255, 0.14)';
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(cx, cotY);
+              ctx.lineTo(cotX, cotY);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.strokeStyle = '#b84dff';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(cotX, cotY);
+              ctx.stroke();
+
+              ctx.font = '700 11px "JetBrains Mono", monospace';
+              ctx.fillStyle = '#b84dff';
+              ctx.fillText('cot(θ)', (cx + cotX) * 0.5, cotY + (signY > 0 ? -12 : 14));
+              ctx.restore();
+            }
+          }
+        } else if (overlayType === 'neg_theta') {
+          // Mirror ray at -θ across the X-axis
+          const negTheta = normalizeAngle(-theta);
+          drawGhostRay(negTheta, '#00f3ff', '−θ', true);
+          const gx = cx + Math.cos(negTheta) * R;
+          const gy = cy - Math.sin(negTheta) * R;
+          ctx.save();
+          ctx.setLineDash([2, 3]);
+          ctx.strokeStyle = 'rgba(255, 42, 133, 0.75)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(gx, gy);
+          ctx.stroke();
+          ctx.restore();
+        } else if (overlayType === 'cofunction') {
+          // Draw y = x symmetry line and complementary ray π/2 - θ
+          const compTheta = normalizeAngle(Math.PI * 0.5 - theta);
+          ctx.save();
+          ctx.setLineDash([3, 4]);
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx - R * 1.1, cy + R * 1.1);
+          ctx.lineTo(cx + R * 1.1, cy - R * 1.1);
+          ctx.stroke();
+          ctx.restore();
+          drawGhostRay(compTheta, '#b84dff', 'π/2−θ', true);
+        } else if (overlayType === 'double_angle') {
+          const dblTheta = normalizeAngle(2 * theta);
+          drawGhostRay(dblTheta, '#ffae00', '2θ', true);
+        } else if (overlayType === 'half_angle') {
+          const halfTheta = normalizeAngle(0.5 * theta);
+          drawGhostRay(halfTheta, '#00f3ff', 'θ/2', true);
+        } else if (overlayType === 'sum_angle') {
+          const sumTheta = normalizeAngle(theta + state.beta);
+          drawGhostRay(sumTheta, '#ffae00', 'α+β', true);
+        } else if (overlayType === 'diff_angle') {
+          const diffTheta = normalizeAngle(theta - state.beta);
+          drawGhostRay(diffTheta, '#ffae00', 'α−β', true);
+        }
       }
 
       function drawWaveChart(dt) {
@@ -1556,6 +2311,65 @@
         ctx.drawImage(SPRITES.cyan, curX - 13, cosY - 13, 26, 26);
         ctx.drawImage(SPRITES.magenta, curX - 13, sinY - 13, 26, 26);
         ctx.restore();
+
+        // Synchronized Wave Chart Overlay Marker for active identity (e.g. -θ, π/2−θ, 2θ, θ/2, α±β)
+        const activeItem = state.activeIdentityId ? identityLookup[state.activeIdentityId] : null;
+        if (activeItem) {
+          let targetAngle = null;
+          let markerLabel = '';
+          let markerColor = '#b84dff';
+          if (activeItem.overlayType === 'neg_theta') {
+            targetAngle = normalizeAngle(-theta);
+            markerLabel = '−θ';
+            markerColor = '#00f3ff';
+          } else if (activeItem.overlayType === 'cofunction') {
+            targetAngle = normalizeAngle(Math.PI * 0.5 - theta);
+            markerLabel = 'π/2−θ';
+            markerColor = '#b84dff';
+          } else if (activeItem.overlayType === 'double_angle') {
+            targetAngle = normalizeAngle(2 * theta);
+            markerLabel = '2θ';
+            markerColor = '#ffae00';
+          } else if (activeItem.overlayType === 'half_angle') {
+            targetAngle = normalizeAngle(0.5 * theta);
+            markerLabel = 'θ/2';
+            markerColor = '#00f3ff';
+          } else if (activeItem.overlayType === 'sum_angle') {
+            targetAngle = normalizeAngle(theta + state.beta);
+            markerLabel = 'α+β';
+            markerColor = '#ffae00';
+          } else if (activeItem.overlayType === 'diff_angle') {
+            targetAngle = normalizeAngle(theta - state.beta);
+            markerLabel = 'α−β';
+            markerColor = '#ffae00';
+          }
+
+          if (targetAngle !== null) {
+            const tx = padLeft + (targetAngle / TWO_PI) * plotW;
+            const tCosY = midY - Math.cos(targetAngle) * ampY;
+            const tSinY = midY - Math.sin(targetAngle) * ampY;
+
+            ctx.save();
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = markerColor;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(tx, padTop);
+            ctx.lineTo(tx, padTop + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = markerColor;
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(markerLabel, tx, padTop - 6);
+
+            ctx.beginPath();
+            ctx.arc(tx, tCosY, 4.5, 0, TWO_PI);
+            ctx.arc(tx, tSinY, 4.5, 0, TWO_PI);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
       }
 
       // ==========================================
@@ -1575,6 +2389,7 @@
         drawUnitCircle(dt);
         drawWaveChart(dt);
         updateReadoutsAndTables();
+        updateIdentitiesLiveValues();
 
         requestAnimationFrame(loop);
       }
@@ -1609,8 +2424,10 @@
         applyInitialStateFromURL();
         buildExtendedTableDOM();
         buildNotableAnglesDOM();
+        buildIdentitiesDOM();
         resizeCanvases();
         updateReadoutsAndTables();
+        updateIdentitiesLiveValues();
         requestAnimationFrame(loop);
       });
     })();
