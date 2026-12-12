@@ -8,93 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-void: #06080f;
-      --bg-panel: #0b0f19;
-      --neon-cyan: #00f3ff;
-      --neon-magenta: #ff2a85;
-      --neon-lime: #dfff00;
-      --neon-purple: #b84dff;
-      --neon-amber: #ffae00;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      background-color: var(--bg-void);
-      color: #e2e8f0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      overflow-x: hidden;
-    }
-
-    .font-mono-tech {
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #06080f;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #1e293b;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #334155;
-    }
-
-    .neon-text-lime {
-      color: var(--neon-lime);
-      text-shadow: 0 0 10px rgba(223, 255, 0, 0.4);
-    }
-    .neon-text-cyan {
-      color: var(--neon-cyan);
-      text-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
-    }
-    .neon-text-magenta {
-      color: var(--neon-magenta);
-      text-shadow: 0 0 10px rgba(255, 42, 133, 0.4);
-    }
-    .neon-text-purple {
-      color: var(--neon-purple);
-      text-shadow: 0 0 10px rgba(184, 77, 255, 0.45);
-    }
-    .neon-text-amber {
-      color: var(--neon-amber);
-      text-shadow: 0 0 10px rgba(255, 174, 0, 0.45);
-    }
-
-    .canvas-container {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      cursor: crosshair;
-      touch-action: none;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    @keyframes pulse-dot {
-      0%, 100% { transform: scale(1); opacity: 0.95; }
-      50% { transform: scale(1.25); opacity: 1; }
-    }
-
-    .cycle-indicator {
-      animation: pulse-dot 2s infinite ease-in-out;
-    }
-  </style>
+  <link rel="stylesheet" href="../shared/dashboard.css" />
 </head>
 <body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#06080f] select-none">
 
@@ -528,6 +442,7 @@
 
   </main>
 
+  <script src="../shared/dashboard.js"></script>
   <script>
     /**
      * Complex Numbers & Fundamental Theorem of Algebra Lab
@@ -541,7 +456,22 @@
     (function () {
       'use strict';
 
-      const TWO_PI = Math.PI * 2;
+      const {
+        TWO_PI,
+        normalizeAngle,
+        formatPiFraction,
+        createGlowSprite,
+        createBaseSprites,
+        createParticlePool,
+        createTextCache,
+        updatePauseStatusUI: sharedUpdatePauseStatusUI,
+        bindPeriodControls,
+        bindUnitToggle,
+        bindDashboardKeyboard,
+        observeCanvasResize,
+        startAnimationLoop
+      } = window.MathDashboard;
+
       const EPSILON = 1e-7;
       const BG_COLOR = '#06080f';
       const DEFAULT_PERIOD_SEC = 8.0;
@@ -575,11 +505,6 @@
         return cFromPolar(Math.pow(r, n), th * n);
       }
 
-      function normalizeAngle(rad) {
-        const m = rad % TWO_PI;
-        return m < 0 ? m + TWO_PI : m;
-      }
-
       function formatSigned(val, decimals = 2) {
         if (!Number.isFinite(val)) return 'undef';
         const v = Math.abs(val) < 1e-6 ? 0 : val;
@@ -599,19 +524,7 @@
         if (mode === 'deg') {
           return `${((norm * 180) / Math.PI).toFixed(1)}°`;
         }
-        // Check common pi fractions
-        const deg = (norm * 180) / Math.PI;
-        const exactLabels = {
-          0: '0', 30: 'π/6', 45: 'π/4', 60: 'π/3', 90: 'π/2',
-          120: '2π/3', 135: '3π/4', 150: '5π/6', 180: 'π',
-          210: '7π/6', 225: '5π/4', 240: '4π/3', 270: '3π/2',
-          300: '5π/3', 315: '7π/4', 330: '11π/6', 360: '2π'
-        };
-        const nearest = Math.round(deg / 15) * 15;
-        if (Math.abs(deg - nearest) < 0.6 && exactLabels[((nearest % 360) + 360) % 360]) {
-          return exactLabels[((nearest % 360) + 360) % 360];
-        }
-        return norm.toFixed(3);
+        return formatPiFraction(norm, 3, 0.6);
       }
 
       // ==========================================
@@ -1003,32 +916,9 @@
       // ==========================================
       // 4. PRE-RENDERED GLOW SPRITES
       // ==========================================
-      function createGlowSprite(size, innerColor, midColor, outerColor) {
-        const c = document.createElement('canvas');
-        c.width = size;
-        c.height = size;
-        const gctx = c.getContext('2d');
-        const half = size * 0.5;
-        const grad = gctx.createRadialGradient(half, half, 0, half, half, half);
-        grad.addColorStop(0.0, innerColor);
-        grad.addColorStop(0.28, midColor);
-        grad.addColorStop(0.65, outerColor);
-        grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-        gctx.fillStyle = grad;
-        gctx.fillRect(0, 0, size, size);
-        return c;
-      }
-
-      const SPRITES = {
-        lime: createGlowSprite(64, 'rgba(255,255,255,1)', 'rgba(223,255,0,0.85)', 'rgba(223,255,0,0.18)'),
-        cyan: createGlowSprite(48, 'rgba(255,255,255,1)', 'rgba(0,243,255,0.85)', 'rgba(0,243,255,0.15)'),
-        magenta: createGlowSprite(48, 'rgba(255,255,255,1)', 'rgba(255,42,133,0.85)', 'rgba(255,42,133,0.15)'),
-        purple: createGlowSprite(56, 'rgba(255,255,255,1)', 'rgba(184,77,255,0.9)', 'rgba(184,77,255,0.2)'),
-        amber: createGlowSprite(56, 'rgba(255,255,255,1)', 'rgba(255,174,0,0.9)', 'rgba(255,174,0,0.18)'),
-        result: createGlowSprite(56, 'rgba(255,160,160,0.95)', 'rgba(220,38,38,0.88)', 'rgba(220,38,38,0.18)'),
-        sparkLime: createGlowSprite(24, 'rgba(255,255,240,1)', 'rgba(223,255,0,0.8)', 'rgba(223,255,0,0.1)'),
-        sparkWhite: createGlowSprite(24, 'rgba(255,255,255,1)', 'rgba(210,255,180,0.8)', 'rgba(223,255,0,0.1)')
-      };
+      const SPRITES = createBaseSprites({
+        result: createGlowSprite(56, 'rgba(255,160,160,0.95)', 'rgba(220,38,38,0.88)', 'rgba(220,38,38,0.18)')
+      });
 
       // ==========================================
       // 5. OFFSCREEN STATIC LAYERS & METRICS
@@ -1350,57 +1240,39 @@
       // ==========================================
       // 6. ZERO-GC PARTICLE POOLS
       // ==========================================
-      const POOL_SIZE = 200;
-      const particles = Array.from({ length: POOL_SIZE }, () => ({
-        active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, size: 4, isWhite: false
-      }));
-      let poolCursor = 0;
+      const topPool = createParticlePool(200);
 
       function spawnTopParticle(px, py) {
-        const p = particles[poolCursor];
-        poolCursor = (poolCursor + 1) % POOL_SIZE;
         const t = 0.2 + Math.random() * 0.8;
-        p.active = true;
-        p.x = topMetrics.cx + (px - topMetrics.cx) * t + (Math.random() - 0.5) * 3;
-        p.y = topMetrics.cy + (py - topMetrics.cy) * t + (Math.random() - 0.5) * 3;
-        p.vx = (Math.random() - 0.5) * 14;
-        p.vy = 16 + Math.random() * 30;
-        p.life = 0;
-        p.maxLife = 0.5 + Math.random() * 0.6;
-        p.size = 4 + Math.random() * 5;
-        p.isWhite = Math.random() > 0.7;
+        topPool.spawn(
+          topMetrics.cx + (px - topMetrics.cx) * t + (Math.random() - 0.5) * 3,
+          topMetrics.cy + (py - topMetrics.cy) * t + (Math.random() - 0.5) * 3,
+          (Math.random() - 0.5) * 14,
+          16 + Math.random() * 30,
+          0.5 + Math.random() * 0.6,
+          4 + Math.random() * 5,
+          Math.random() > 0.7
+        );
       }
 
-      const WAVE_POOL_SIZE = 140;
-      const waveParticles = Array.from({ length: WAVE_POOL_SIZE }, () => ({
-        active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, size: 4, isWhite: false
-      }));
-      let wavePoolCursor = 0;
+      const wavePool = createParticlePool(140);
 
       function spawnWaveParticle(barX) {
-        const p = waveParticles[wavePoolCursor];
-        wavePoolCursor = (wavePoolCursor + 1) % WAVE_POOL_SIZE;
-        p.active = true;
-        p.x = barX + (Math.random() - 0.5) * 3;
-        p.y = waveMetrics.padTop + Math.random() * waveMetrics.plotH;
-        p.vx = (Math.random() - 0.5) * 12;
-        p.vy = 16 + Math.random() * 28;
-        p.life = 0;
-        p.maxLife = 0.5 + Math.random() * 0.55;
-        p.size = 4 + Math.random() * 5;
-        p.isWhite = Math.random() > 0.7;
+        wavePool.spawn(
+          barX + (Math.random() - 0.5) * 3,
+          waveMetrics.padTop + Math.random() * waveMetrics.plotH,
+          (Math.random() - 0.5) * 12,
+          16 + Math.random() * 28,
+          0.5 + Math.random() * 0.55,
+          4 + Math.random() * 5,
+          Math.random() > 0.7
+        );
       }
 
       // ==========================================
       // 7. DOM BUILDERS & STRING-DIFFED UPDATES
       // ==========================================
-      const domCache = {};
-      function setTextCached(key, el, val) {
-        if (domCache[key] !== val) {
-          domCache[key] = val;
-          el.textContent = val;
-        }
-      }
+      const setTextCached = createTextCache();
 
       const formRows = {};
       function buildFormsTable() {
@@ -1912,55 +1784,37 @@
       }
       mulIBtn.addEventListener('click', multiplyZ1ByI);
 
-      function setUnitMode(mode) {
-        if (state.unitMode === mode) return;
-        state.unitMode = mode;
-        btnRad.className = mode === 'rad'
-          ? 'px-3 py-1 text-xs font-semibold transition-all bg-[#dfff00]/15 text-[#dfff00]'
-          : 'px-3 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200';
-        btnDeg.className = mode === 'deg'
-          ? 'px-3 py-1 text-xs font-semibold transition-all bg-[#dfff00]/15 text-[#dfff00]'
-          : 'px-3 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200';
-        notableArgEls.forEach((item) => {
-          item.el.textContent = formatAngle(item.th, state.unitMode);
-        });
-        rebuildBottomStaticLayer();
-        updateReadoutsAndDOM();
-      }
-      btnRad.addEventListener('click', () => setUnitMode('rad'));
-      btnDeg.addEventListener('click', () => setUnitMode('deg'));
-
-      function updatePauseStatusUI() {
-        const pStr = Number.isInteger(state.rotationPeriodSec)
-          ? state.rotationPeriodSec.toFixed(1)
-          : state.rotationPeriodSec.toString();
-        if (state.isPaused) {
-          statusDot.classList.remove('cycle-indicator', 'bg-[#dfff00]', 'shadow-[0_0_10px_#dfff00]');
-          statusDot.classList.add('bg-[#ffae00]', 'shadow-[0_0_10px_#ffae00]');
-          statusText.textContent = 'Paused • Drag z₁/z₂ or use h/l to rotate • i key (×i) • Space to orbit';
-          statusText.classList.add('text-amber-300');
-          statusText.classList.remove('text-slate-400');
-        } else {
-          statusDot.classList.add('cycle-indicator', 'bg-[#dfff00]', 'shadow-[0_0_10px_#dfff00]');
-          statusDot.classList.remove('bg-[#ffae00]', 'shadow-[0_0_10px_#ffae00]');
-          statusText.textContent = `Smooth ${pStr}s orbit active • k/j speed • i key (×i) • Space to pause`;
-          statusText.classList.remove('text-amber-300');
-          statusText.classList.add('text-slate-400');
-        }
-      }
-
-      periodInput.addEventListener('input', () => {
-        const parsed = parseFloat(periodInput.value);
-        if (Number.isFinite(parsed) && parsed >= MIN_PERIOD_SEC) {
-          state.rotationPeriodSec = Math.min(MAX_PERIOD_SEC, parsed);
-          if (!state.isPaused) updatePauseStatusUI();
+      bindUnitToggle({
+        btnRad,
+        btnDeg,
+        state,
+        onChange: () => {
+          notableArgEls.forEach((item) => {
+            item.el.textContent = formatAngle(item.th, state.unitMode);
+          });
+          rebuildBottomStaticLayer();
+          updateReadoutsAndDOM();
         }
       });
-      periodInput.addEventListener('blur', () => {
-        const parsed = parseFloat(periodInput.value);
-        if (!Number.isFinite(parsed) || parsed < MIN_PERIOD_SEC) state.rotationPeriodSec = DEFAULT_PERIOD_SEC;
-        periodInput.value = state.rotationPeriodSec.toString();
-        updatePauseStatusUI();
+
+      function updatePauseStatusUI() {
+        sharedUpdatePauseStatusUI({
+          statusDot,
+          statusText,
+          isPaused: state.isPaused,
+          rotationPeriodSec: state.rotationPeriodSec,
+          pausedText: 'Paused • Drag z₁/z₂ or use h/l to rotate • i key (×i) • Space to orbit',
+          activeText: (pStr) => `Smooth ${pStr}s orbit active • k/j speed • i key (×i) • Space to pause`
+        });
+      }
+
+      bindPeriodControls({
+        periodInput,
+        state,
+        minPeriod: MIN_PERIOD_SEC,
+        maxPeriod: MAX_PERIOD_SEC,
+        defaultPeriod: DEFAULT_PERIOD_SEC,
+        onUpdate: updatePauseStatusUI
       });
 
       opsNSlider.addEventListener('input', () => {
@@ -2149,38 +2003,22 @@
         }
       });
 
-      window.addEventListener('keydown', (e) => {
-        const tag = document.activeElement && document.activeElement.tagName;
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-        const key = e.key.toLowerCase();
-        if (key === 'k' || key === 'j') {
-          e.preventDefault();
-          const delta = key === 'k' ? -PERIOD_STEP_SEC : PERIOD_STEP_SEC;
-          state.rotationPeriodSec = Math.max(MIN_PERIOD_SEC, Math.min(MAX_PERIOD_SEC,
-            Math.round((state.rotationPeriodSec + delta) * 1e10) / 1e10));
-          periodInput.value = state.rotationPeriodSec.toString();
-          updatePauseStatusUI();
-          return;
-        }
-        if (e.code === 'Space' || e.key === ' ') {
-          if (tag === 'BUTTON') return;
-          e.preventDefault();
-          if (e.repeat) return;
-          state.isPaused = !state.isPaused;
-          updatePauseStatusUI();
-          return;
-        }
-        if (key === 'i') {
-          e.preventDefault();
-          multiplyZ1ByI();
-          return;
-        }
-        if (key === 'h' || key === 'l') {
-          e.preventDefault();
-          const stepRad = (e.shiftKey ? 10 : 2) * (Math.PI / 180);
-          const delta = key === 'h' ? stepRad : -stepRad;
+      bindDashboardKeyboard({
+        state,
+        periodInput,
+        periodStep: PERIOD_STEP_SEC,
+        minPeriod: MIN_PERIOD_SEC,
+        maxPeriod: MAX_PERIOD_SEC,
+        onPauseChange: updatePauseStatusUI,
+        onCustomKey: (key, e) => {
+          if (key === 'i') {
+            e.preventDefault();
+            multiplyZ1ByI();
+            return true;
+          }
+          return false;
+        },
+        onStepAngle: (delta) => {
           if (state.activeTab === 'fta') {
             state.ftaTheta = normalizeAngle(state.ftaTheta + delta);
           } else {
@@ -2238,9 +2076,7 @@
         rebuildBottomStaticLayer();
       }
 
-      const resizeObserver = new ResizeObserver(() => resizeCanvases());
-      resizeObserver.observe(topCanvasWrapper);
-      resizeObserver.observe(bottomCanvasWrapper);
+      observeCanvasResize([topCanvasWrapper, bottomCanvasWrapper], resizeCanvases);
 
       // ==========================================
       // 12. RENDERERS: STANDARD & FTA
@@ -2666,21 +2502,7 @@
           spawnTopParticle(p1.x, p1.y);
           state.spawnAccumulator -= 1;
         }
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < POOL_SIZE; i++) {
-          const p = particles[i];
-          if (!p.active) continue;
-          p.life += dt;
-          if (p.life >= p.maxLife) { p.active = false; continue; }
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          p.vy += 12 * dt;
-          ctx.globalAlpha = (1 - p.life / p.maxLife) * 0.85;
-          const half = p.size * 0.5;
-          ctx.drawImage(p.isWhite ? SPRITES.sparkWhite : SPRITES.sparkLime, p.x - half, p.y - half, p.size, p.size);
-        }
-        ctx.restore();
+        topPool.updateAndDraw(ctx, dt, SPRITES.sparkWhite, SPRITES.sparkLime, 0.85);
 
         // Luminous primary z1 ray
         ctx.save();
@@ -2995,11 +2817,7 @@
       // ===========Spectrum(========================
       // 14. MAIN ANIMATION LOOP
       // ==========================================
-      function loop(now) {
-        if (!state.lastTimestamp) state.lastTimestamp = now;
-        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTimestamp) / 1000));
-        state.lastTimestamp = now;
-
+      function onFrame(dt) {
         if (!state.isPaused && state.rotationPeriodSec > 0) {
           const omega = TWO_PI / state.rotationPeriodSec;
           if (state.activeTab === 'fta') {
@@ -3029,7 +2847,6 @@
         }
 
         updateReadoutsAndDOM();
-        requestAnimationFrame(loop);
       }
 
       // ==========================================
@@ -3045,7 +2862,7 @@
         syncCoordinateSliders();
         resizeCanvases();
         updateReadoutsAndDOM();
-        requestAnimationFrame(loop);
+        startAnimationLoop(onFrame);
       });
     })();
   </script>
