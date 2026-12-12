@@ -1,0 +1,2676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Complex Numbers &amp; FTA Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #06080f;
+      --bg-panel: #0b0f19;
+      --neon-cyan: #00f3ff;
+      --neon-magenta: #ff2a85;
+      --neon-lime: #dfff00;
+      --neon-purple: #b84dff;
+      --neon-amber: #ffae00;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-void);
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #06080f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    .neon-text-lime {
+      color: var(--neon-lime);
+      text-shadow: 0 0 10px rgba(223, 255, 0, 0.4);
+    }
+    .neon-text-cyan {
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+    }
+    .neon-text-magenta {
+      color: var(--neon-magenta);
+      text-shadow: 0 0 10px rgba(255, 42, 133, 0.4);
+    }
+    .neon-text-purple {
+      color: var(--neon-purple);
+      text-shadow: 0 0 10px rgba(184, 77, 255, 0.45);
+    }
+    .neon-text-amber {
+      color: var(--neon-amber);
+      text-shadow: 0 0 10px rgba(255, 174, 0, 0.45);
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+
+    .cycle-indicator {
+      animation: pulse-dot 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#06080f] select-none">
+
+  <!-- FULL-WIDTH TOP HEADER & CONTROLS -->
+  <header class="w-full flex flex-wrap items-center justify-between gap-3 px-3 sm:px-4 py-2.5 bg-[#0b0f19] border-b border-slate-800/80 shrink-0">
+    <div>
+      <div class="flex items-center gap-2">
+        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-[#ffae00] shadow-[0_0_10px_#ffae00]"></span>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+          Complex <span class="neon-text-lime">Plane</span>, <span class="neon-text-cyan">Polar</span> &amp; <span class="neon-text-purple">FTA</span> Lab
+        </h1>
+      </div>
+      <p id="statusText" class="text-xs text-amber-300 mt-0.5">
+        Paused &bull; Drag z₁/z₂ or use h/l to rotate &bull; i key (&times;i) &bull; Space to orbit
+      </p>
+    </div>
+
+    <!-- Controls Group -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <label
+        for="periodInput"
+        title="Full orbit period in seconds; use k/j to speed up/slow down"
+        class="bg-[#06080f] border border-slate-800 px-2 py-1 text-xs flex items-center gap-1.5 text-slate-400 focus-within:border-[#dfff00]/60 transition-colors"
+      >
+        <span>Cycle</span>
+        <input
+          id="periodInput"
+          type="number"
+          min="0.05"
+          max="600"
+          step="any"
+          value="8.0"
+          aria-label="Rotation period in seconds"
+          class="w-12 bg-transparent font-mono-tech text-right text-[#dfff00] font-semibold focus:outline-none"
+        />
+        <span class="font-mono-tech text-[11px] text-slate-500">s</span>
+      </label>
+
+      <button
+        id="mulIBtn"
+        type="button"
+        title="Multiply z₁ by i (90° counter-clockwise rotation) — shortcut: i"
+        class="px-2.5 py-1 text-xs font-mono-tech font-semibold border border-[#dfff00]/40 bg-[#dfff00]/10 text-[#dfff00] hover:bg-[#dfff00]/20 transition"
+      >
+        &times; i
+      </button>
+
+      <button
+        id="toggleRingsBtn"
+        type="button"
+        title="Toggle concentric modulus rings & polar spokes"
+        class="px-2.5 py-1 text-xs font-medium border border-cyan-500/40 bg-cyan-950/30 text-cyan-200 hover:bg-cyan-900/40 transition flex items-center gap-1.5"
+      >
+        <span id="ringsDot" class="w-2 h-2 rounded-full bg-[#00f3ff] shadow-[0_0_6px_#00f3ff]"></span>
+        <span>Rings</span>
+      </button>
+
+      <button
+        id="toggleGridBtn"
+        type="button"
+        title="Toggle Cartesian grid lines"
+        class="px-2.5 py-1 text-xs font-medium border border-slate-700 bg-slate-900/50 text-slate-300 hover:bg-slate-800/60 transition flex items-center gap-1.5 opacity-50"
+      >
+        <span id="gridDot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+        <span>Grid</span>
+      </button>
+
+      <div class="bg-[#06080f] border border-slate-800 flex items-center divide-x divide-slate-800" role="group" aria-label="Angle Unit Toggle">
+        <button
+          id="btnRad"
+          type="button"
+          class="px-3 py-1 text-xs font-semibold transition-all bg-[#dfff00]/15 text-[#dfff00]"
+        >
+          Radians
+        </button>
+        <button
+          id="btnDeg"
+          type="button"
+          class="px-3 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200"
+        >
+          Degrees
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- FULL-WIDTH LIVE READOUT BANNER (4 Forms of z₁) -->
+  <section aria-label="Live Readout Banner" class="w-full grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)_minmax(0,1.25fr)] bg-[#080b14] border-b border-slate-800/80 divide-x divide-y sm:divide-y-0 divide-slate-800/80 shrink-0">
+    <div class="bg-[#080b14] py-2.5 px-3 sm:px-4">
+      <div class="text-[11px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">Rectangular</div>
+      <div id="readoutFormRect" class="font-mono-tech text-sm sm:text-base lg:text-lg font-bold text-white mt-0.5 whitespace-nowrap">1.00 + 1.00i</div>
+      <div class="font-mono-tech text-[11px] sm:text-xs text-slate-500 mt-0.5">a + bi</div>
+    </div>
+
+    <div class="bg-[#080b14] py-2.5 px-3 sm:px-4">
+      <div class="text-[11px] sm:text-xs uppercase tracking-wider text-cyan-300/80 font-semibold">Polar (Trig)</div>
+      <div id="readoutFormTrig" class="font-mono-tech text-sm sm:text-base lg:text-lg font-bold neon-text-cyan mt-0.5 whitespace-nowrap">1.41(cos π/4 + i sin π/4)</div>
+      <div class="font-mono-tech text-[11px] sm:text-xs text-slate-500 mt-0.5">r(cos θ + i sin θ)</div>
+    </div>
+
+    <div class="bg-[#080b14] py-2.5 px-3 sm:px-4">
+      <div class="text-[11px] sm:text-xs uppercase tracking-wider text-[#dfff00]/80 font-semibold">Polar (Compact)</div>
+      <div id="readoutFormCompact" class="font-mono-tech text-sm sm:text-base lg:text-lg font-bold neon-text-lime mt-0.5 whitespace-nowrap">1.414 ∠ π/4</div>
+      <div class="font-mono-tech text-[11px] sm:text-xs text-slate-500 mt-0.5">r ∠ θ</div>
+    </div>
+
+    <div class="bg-[#080b14] py-2.5 px-3 sm:px-4">
+      <div class="text-[11px] sm:text-xs uppercase tracking-wider text-amber-300/80 font-semibold">Exponential (Euler)</div>
+      <div id="readoutFormEuler" class="font-mono-tech text-sm sm:text-base lg:text-lg font-bold neon-text-amber mt-0.5 whitespace-nowrap">1.414 · e^(π/4·i)</div>
+      <div class="font-mono-tech text-[11px] sm:text-xs text-slate-500 mt-0.5">r · e^(iθ)</div>
+    </div>
+  </section>
+
+  <!-- MAIN 50/50 SPLIT CONTENT AREA -->
+  <main class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT 50%: Tabbed Reference/Labs -->
+    <section class="w-full lg:w-1/2 lg:h-full flex flex-col bg-[#0b0f19] border-b lg:border-b-0 lg:border-r border-slate-800/80 overflow-hidden">
+
+      <!-- Left Panel Tab Switcher Bar -->
+      <div class="flex items-center justify-between px-3 py-1.5 bg-[#0a0e19] border-b border-slate-800/80 shrink-0 gap-2 overflow-x-auto">
+        <div class="flex items-center gap-1" role="tablist" aria-label="Complex Lab Views">
+          <button
+            id="tabFormsBtn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="px-2.5 py-1 text-xs font-semibold transition-all bg-[#dfff00]/15 text-[#dfff00] border border-[#dfff00]/35 whitespace-nowrap"
+          >
+            Properties &amp; Notable
+          </button>
+          <button
+            id="tabOpsBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="px-2.5 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent whitespace-nowrap"
+          >
+            Operations Lab
+          </button>
+          <button
+            id="tabIdentitiesBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="px-2.5 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent whitespace-nowrap"
+          >
+            Identities
+          </button>
+          <button
+            id="tabFtaBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="px-2.5 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent whitespace-nowrap"
+          >
+            FTA: Winding Proof
+          </button>
+        </div>
+
+        <button
+          id="clearIdentityBtn"
+          type="button"
+          class="hidden px-2 py-0.5 text-[11px] font-mono-tech text-purple-200 bg-purple-950/50 border border-purple-500/40 hover:bg-purple-900/50 transition shrink-0"
+        >
+          Clear Overlay &times;
+        </button>
+      </div>
+
+      <!-- TAB 1: PROPERTIES & NOTABLE COMPLEX NUMBERS -->
+      <div id="viewForms" class="flex-1 overflow-y-auto flex flex-col divide-y divide-slate-800/80">
+        <!-- Functions / Properties of z₁ Table -->
+        <div class="bg-[#080b14]">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800/80 text-xs uppercase tracking-wider text-slate-400 bg-[#0a0e19]">
+                  <th class="py-2.5 px-3">Function of z₁</th>
+                  <th class="py-2.5 px-2.5">Definition</th>
+                  <th class="py-2.5 px-3 text-right">Live Value</th>
+                </tr>
+              </thead>
+              <tbody id="formsTableBody" class="divide-y divide-slate-800/50 text-sm font-mono-tech">
+                <!-- Populated at startup -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Notable Complex Numbers Table -->
+        <div class="bg-[#080b14]">
+          <div class="px-3 py-2 bg-[#0a0e19] border-b border-slate-800/80 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Notable Complex Numbers (Click to Set z₁)</span>
+            <span class="text-[11px] text-slate-500 font-mono-tech">Snap: grid &amp; π/4, π/6</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full table-fixed text-left border-collapse">
+              <colgroup>
+                <col class="w-[24%]" />
+                <col class="w-[18%]" />
+                <col class="w-[18%]" />
+                <col class="w-[40%]" />
+              </colgroup>
+              <thead>
+                <tr class="border-b border-slate-800/80 text-xs uppercase tracking-wider text-slate-400 bg-[#0a0e19]">
+                  <th class="py-2 px-3">z</th>
+                  <th class="py-2 px-3 text-[#dfff00]">|z|</th>
+                  <th class="py-2 px-3 text-amber-300">arg(z)</th>
+                  <th class="py-2 px-3 text-right">Geometric Role</th>
+                </tr>
+              </thead>
+              <tbody id="notableComplexBody" class="divide-y divide-slate-800/50 text-sm font-mono-tech">
+                <!-- Populated at startup -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: OPERATIONS LAB -->
+      <div id="viewOps" class="hidden flex-1 overflow-y-auto flex flex-col divide-y divide-slate-800/80 bg-[#080b14]">
+        <!-- Operation Selector Grid -->
+        <div class="p-3 bg-[#0a0e19] flex flex-col gap-2">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Select Geometric Operation</div>
+          <div id="opButtonsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Dynamic Parameter Strip (n slider for Powers/Roots, or z₂ toggle & info) -->
+        <div id="opsParamStrip" class="px-3 py-2.5 bg-[#0b101d] flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-xs font-mono-tech">
+            <span class="text-[#dfff00]">z₁ = <span id="opsZ1Label">1 + 1i</span></span>
+            <button
+              id="toggleZ2Btn"
+              type="button"
+              title="Toggle second draggable complex number z₂"
+              class="px-2 py-0.5 text-xs font-medium border border-purple-500/40 bg-purple-950/30 text-purple-200 hover:bg-purple-900/40 transition flex items-center gap-1.5"
+            >
+              <span id="z2Dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+              <span>z₂</span>
+            </button>
+            <span id="opsZ2Wrap" class="hidden text-[#b84dff]">z₂ = <span id="opsZ2Label">-0.5 + 1.5i</span></span>
+          </div>
+          <div id="opsNControl" class="hidden flex items-center gap-2">
+            <span class="text-xs font-mono-tech text-amber-300">n = <span id="opsNVal">3</span></span>
+            <input id="opsNSlider" type="range" min="1" max="8" step="1" value="3" class="w-24 accent-[#ffae00] cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Geometric & Algebraic Breakdown -->
+        <div class="p-3 flex flex-col gap-3">
+          <div class="bg-[#0b0f19] border border-slate-800 p-3 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <span id="opsBreakTitle" class="text-xs font-bold uppercase tracking-wider text-[#ffae00]">Addition: Tip-to-Tail &amp; Parallelogram</span>
+              <span id="opsBreakResult" class="font-mono-tech text-sm font-bold text-white">0.50 + 2.50i</span>
+            </div>
+            <p id="opsBreakDesc" class="text-xs text-slate-300 leading-relaxed">
+              Adding complex numbers translates z₁ by vector z₂, forming the diagonal of the parallelogram.
+            </p>
+            <div id="opsBreakMath" class="mt-1 pt-2 border-t border-slate-800/80 font-mono-tech text-xs text-cyan-200/90 space-y-1">
+              <!-- Live step-by-step math -->
+            </div>
+          </div>
+
+          <!-- Quick Coordinate Fine-Tuning -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="bg-[#0b0f19] border border-slate-800 p-2.5 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-xs font-mono-tech">
+                <span class="text-[#dfff00] font-semibold">z₁ Coordinates</span>
+                <button id="resetZ1Btn" type="button" class="text-[10px] px-1.5 py-0.5 bg-slate-900 border border-slate-700 text-slate-300 hover:text-white">Reset (1+i)</button>
+              </div>
+              <label class="flex items-center justify-between text-[11px] font-mono-tech text-cyan-300">
+                <span>Re(z₁): <span id="z1ReRead">1.00</span></span>
+                <input id="z1ReSlider" type="range" min="-3" max="3" step="0.05" value="1" class="w-28 accent-[#00f3ff] cursor-pointer" />
+              </label>
+              <label class="flex items-center justify-between text-[11px] font-mono-tech text-pink-400">
+                <span>Im(z₁): <span id="z1ImRead">1.00</span></span>
+                <input id="z1ImSlider" type="range" min="-3" max="3" step="0.05" value="1" class="w-28 accent-[#ff2a85] cursor-pointer" />
+              </label>
+            </div>
+
+            <div class="bg-[#0b0f19] border border-slate-800 p-2.5 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-xs font-mono-tech">
+                <span class="text-[#b84dff] font-semibold">z₂ Coordinates</span>
+                <button id="resetZ2Btn" type="button" class="text-[10px] px-1.5 py-0.5 bg-slate-900 border border-slate-700 text-slate-300 hover:text-white">Reset (-0.5+1.5i)</button>
+              </div>
+              <label class="flex items-center justify-between text-[11px] font-mono-tech text-cyan-300">
+                <span>Re(z₂): <span id="z2ReRead">-0.50</span></span>
+                <input id="z2ReSlider" type="range" min="-3" max="3" step="0.05" value="-0.5" class="w-28 accent-[#00f3ff] cursor-pointer" />
+              </label>
+              <label class="flex items-center justify-between text-[11px] font-mono-tech text-pink-400">
+                <span>Im(z₂): <span id="z2ImRead">1.50</span></span>
+                <input id="z2ImSlider" type="range" min="-3" max="3" step="0.05" value="1.5" class="w-28 accent-[#ff2a85] cursor-pointer" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: IDENTITIES & FACTORING -->
+      <div id="viewIdentities" class="hidden flex-1 overflow-y-auto flex flex-col divide-y divide-slate-800/80 bg-[#080b14]">
+        <div class="px-3 py-2 bg-[#0a0e19] text-xs text-slate-400">
+          Click any identity to highlight its geometric proof on the Concentric Rings plane.
+        </div>
+        <div id="identitiesContainer" class="divide-y divide-slate-800/80">
+          <!-- Populated at startup -->
+        </div>
+      </div>
+
+      <!-- TAB 4: FUNDAMENTAL THEOREM OF ALGEBRA (WINDING NUMBER PROOF) -->
+      <div id="viewFta" class="hidden flex-1 overflow-y-auto flex flex-col divide-y divide-slate-800/80 bg-[#080b14]">
+        <div class="p-3 bg-[#0a0e19] flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Polynomial P(z) Presets</span>
+            <span id="ftaDegreeBadge" class="font-mono-tech text-xs px-2 py-0.5 bg-purple-950/60 border border-purple-500/40 text-purple-200">Degree n = 2</span>
+          </div>
+          <div id="ftaPresetGrid" class="flex flex-wrap gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+          <div id="ftaCustomDegreeWrap" class="hidden flex items-center justify-between pt-1">
+            <span class="text-xs text-slate-400">Drag purple roots on the Input z-Plane above right.</span>
+            <label class="flex items-center gap-2 text-xs font-mono-tech text-purple-300">
+              <span>Roots: <span id="ftaCustomDegVal">3</span></span>
+              <input id="ftaCustomDegSlider" type="range" min="1" max="5" step="1" value="3" class="w-20 accent-[#b84dff] cursor-pointer" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Radius R Contraction Control -->
+        <div class="p-3 bg-[#0b101d] flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-200">Input Circle Radius</span>
+              <span id="ftaRadiusReadout" class="font-mono-tech text-sm font-bold neon-text-lime">R = 1.60</span>
+            </div>
+            <button
+              id="ftaAutoContractBtn"
+              type="button"
+              class="px-2.5 py-1 text-xs font-mono-tech font-semibold bg-[#ffae00]/15 border border-[#ffae00]/50 text-[#ffae00] hover:bg-[#ffae00]/25 transition"
+            >
+              Auto-Contract R &rarr; 0
+            </button>
+          </div>
+          <input
+            id="ftaRadiusSlider"
+            type="range"
+            min="0"
+            max="2.6"
+            step="0.01"
+            value="1.6"
+            aria-label="Input circle radius R"
+            class="w-full accent-[#dfff00] cursor-pointer"
+          />
+          <div class="flex justify-between text-[10px] font-mono-tech text-slate-500">
+            <span>R = 0 (Point P(0))</span>
+            <span>Roots inside circle: <span id="ftaRootsInside" class="text-[#dfff00] font-bold">2</span></span>
+            <span>R = 2.6 (Large loop)</span>
+          </div>
+        </div>
+
+        <!-- Winding Number & Proof Explanation -->
+        <div class="p-3 flex flex-col gap-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-[#0b0f19] border border-slate-800 p-2.5">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Winding Number W</div>
+              <div id="ftaWindingBig" class="font-mono-tech text-xl font-bold neon-text-cyan mt-0.5">2 turns</div>
+              <div id="ftaNetAngle" class="font-mono-tech text-[11px] text-slate-400">Δarg(P) = 4.00π</div>
+            </div>
+            <div class="bg-[#0b0f19] border border-slate-800 p-2.5">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Active Polynomial</div>
+              <div id="ftaPolyFormula" class="font-mono-tech text-sm font-bold text-white mt-0.5">z² + 1</div>
+              <div id="ftaOriginDist" class="font-mono-tech text-[11px] text-pink-300">min |P(z)| = 1.560</div>
+            </div>
+          </div>
+
+          <div class="bg-[#0b0f19] border border-slate-800 p-3 text-xs text-slate-300 leading-relaxed space-y-1.5">
+            <div class="font-semibold text-[#dfff00]">Why this proves the Fundamental Theorem of Algebra:</div>
+            <p>
+              1. For a huge radius <span class="font-mono-tech text-white">R</span>, the leading term <span class="font-mono-tech text-cyan-300">zⁿ</span> dominates, so <span class="font-mono-tech text-pink-300">P(z)</span> wraps around the origin <span class="font-mono-tech text-white">n</span> times (<span class="font-mono-tech">W = n</span>).
+            </p>
+            <p>
+              2. At <span class="font-mono-tech text-white">R = 0</span>, the input circle collapses to <span class="font-mono-tech">z = 0</span>, so the output sits at the single point <span class="font-mono-tech">P(0)</span> (<span class="font-mono-tech">W = 0</span>).
+            </p>
+            <p>
+              3. Because <span class="font-mono-tech">W</span> is a discrete integer that only changes when the loop crosses <span class="font-mono-tech text-[#ffae00]">(0, 0)</span>, shrinking <span class="font-mono-tech">R</span> from large to <span class="font-mono-tech">0</span> <strong>forces</strong> the loop through <span class="font-mono-tech">P(z) = 0</span>—guaranteeing at least one complex root.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT 50%: Vertically Stacked Canvases -->
+    <section class="w-full lg:w-1/2 lg:h-full flex flex-col divide-y divide-slate-800/80 bg-[#06080f]">
+
+      <!-- TOP CANVAS: Concentric Rings Complex Plane OR FTA Input z-Plane -->
+      <div id="topCanvasContainer" class="flex-[1.35] min-h-[320px] lg:min-h-0 flex flex-col relative">
+        <div id="topLegendStandard" class="absolute top-3 right-3 z-10 pointer-events-none hidden sm:flex items-center gap-3 text-[11px] font-mono-tech bg-[#06080f]/85 px-2.5 py-1 border border-slate-800">
+          <span class="text-[#dfff00]">■ z₁</span>
+          <span id="legendZ2" class="text-[#b84dff]">■ z₂</span>
+          <span id="legendResult" class="text-[#ffae00]">■ result</span>
+        </div>
+        <div id="topLegendFta" class="hidden absolute top-3 right-3 z-10 pointer-events-none flex items-center gap-3 text-[11px] font-mono-tech bg-[#06080f]/85 px-2.5 py-1 border border-slate-800">
+          <span class="text-[#dfff00]">■ |z| = R</span>
+          <span class="text-[#b84dff]">● roots</span>
+        </div>
+        <div id="canvasOverlayBadge" class="hidden absolute bottom-3 left-3 right-3 sm:right-auto z-10 pointer-events-none bg-[#06080f]/90 border border-purple-500/40 px-2.5 py-1.5 text-xs font-mono-tech text-slate-200">
+          <span class="text-[#b84dff] font-bold">PROOF:</span> <span id="canvasOverlayText"></span>
+        </div>
+        <div id="topCanvasWrapper" class="canvas-container">
+          <canvas id="topCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- BOTTOM CANVAS: Real/Imaginary Wave Decomposition OR FTA Output P(z)-Plane -->
+      <div id="bottomCanvasContainer" class="flex-1 min-h-[240px] lg:min-h-0 flex flex-col relative">
+        <div id="bottomLegendFta" class="hidden absolute top-3 right-3 z-10 pointer-events-none flex items-center gap-3 text-[11px] font-mono-tech bg-[#06080f]/85 px-2.5 py-1 border border-slate-800">
+          <span class="text-[#00f3ff]">■ P(z) loop</span>
+          <span class="text-[#ffae00]">■ leash</span>
+        </div>
+        <div id="bottomCanvasWrapper" class="canvas-container">
+          <canvas id="bottomCanvas"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * Complex Numbers & Fundamental Theorem of Algebra Lab
+     * High-performance 60-120fps Canvas architecture:
+     * - Zero per-frame shadowBlur or gradient allocations
+     * - Static offscreen canvas layers for concentric rings & wave grids
+     * - Pre-rendered glow sprites with additive 'lighter' blending
+     * - Zero-GC ring-buffer particle pool for luminous falling sparks
+     * - String-diffed DOM updates
+     */
+    (function () {
+      'use strict';
+
+      const TWO_PI = Math.PI * 2;
+      const EPSILON = 1e-7;
+      const BG_COLOR = '#06080f';
+      const DEFAULT_PERIOD_SEC = 8.0;
+      const MIN_PERIOD_SEC = 0.05;
+      const MAX_PERIOD_SEC = 600;
+      const PERIOD_STEP_SEC = 0.1;
+
+      // ==========================================
+      // 1. COMPLEX MATH HELPERS
+      // ==========================================
+      function cAdd(a, b) { return { re: a.re + b.re, im: a.im + b.im }; }
+      function cSub(a, b) { return { re: a.re - b.re, im: a.im - b.im }; }
+      function cMul(a, b) { return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }; }
+      function cDiv(a, b) {
+        const d = b.re * b.re + b.im * b.im;
+        if (d < 1e-12) return { re: NaN, im: NaN };
+        return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d };
+      }
+      function cConj(a) { return { re: a.re, im: -a.im }; }
+      function cAbs(a) { return Math.hypot(a.re, a.im); }
+      function cArg(a) {
+        const ang = Math.atan2(a.im, a.re);
+        return ang < 0 ? ang + TWO_PI : ang;
+      }
+      function cFromPolar(r, theta) {
+        return { re: r * Math.cos(theta), im: r * Math.sin(theta) };
+      }
+      function cPow(a, n) {
+        const r = cAbs(a);
+        const th = cArg(a);
+        return cFromPolar(Math.pow(r, n), th * n);
+      }
+
+      function normalizeAngle(rad) {
+        const m = rad % TWO_PI;
+        return m < 0 ? m + TWO_PI : m;
+      }
+
+      function formatSigned(val, decimals = 2) {
+        if (!Number.isFinite(val)) return 'undef';
+        const v = Math.abs(val) < 1e-6 ? 0 : val;
+        return v.toFixed(decimals);
+      }
+
+      function formatComplex(z, decimals = 2) {
+        if (!Number.isFinite(z.re) || !Number.isFinite(z.im)) return 'undef';
+        const r = Math.abs(z.re) < 1e-6 ? 0 : z.re;
+        const im = Math.abs(z.im) < 1e-6 ? 0 : z.im;
+        const sign = im >= 0 ? '+' : '−';
+        return `${r.toFixed(decimals)} ${sign} ${Math.abs(im).toFixed(decimals)}i`;
+      }
+
+      function formatAngle(rad, mode) {
+        const norm = normalizeAngle(rad);
+        if (mode === 'deg') {
+          return `${((norm * 180) / Math.PI).toFixed(1)}°`;
+        }
+        // Check common pi fractions
+        const deg = (norm * 180) / Math.PI;
+        const exactLabels = {
+          0: '0', 30: 'π/6', 45: 'π/4', 60: 'π/3', 90: 'π/2',
+          120: '2π/3', 135: '3π/4', 150: '5π/6', 180: 'π',
+          210: '7π/6', 225: '5π/4', 240: '4π/3', 270: '3π/2',
+          300: '5π/3', 315: '7π/4', 330: '11π/6', 360: '2π'
+        };
+        const nearest = Math.round(deg / 15) * 15;
+        if (Math.abs(deg - nearest) < 0.6 && exactLabels[((nearest % 360) + 360) % 360]) {
+          return exactLabels[((nearest % 360) + 360) % 360];
+        }
+        return `${norm.toFixed(3)} rad`;
+      }
+
+      // ==========================================
+      // 2. APPLICATION STATE
+      // ==========================================
+      const state = {
+        z1: { re: 1.0, im: 1.0 },
+        z2: { re: -0.5, im: 1.5 },
+        unitMode: 'rad',          // 'rad' | 'deg'
+        activeTab: 'forms',       // 'forms' | 'ops' | 'identities' | 'fta'
+        activeOp: 'add',          // 'add' | 'sub' | 'mid' | 'mul' | 'div' | 'conj' | 'pow' | 'roots'
+        powerN: 3,
+        showRings: true,
+        showGrid: false,
+        showZ2: true,
+        activeIdentityId: null,
+        rotationPeriodSec: DEFAULT_PERIOD_SEC,
+        isPaused: true,           // Start paused on z1 = 1 + i
+        isDraggingTop: false,
+        dragTarget: 'z1',         // 'z1' | 'z2' | 'fta_root_0'...
+        dragRootIndex: -1,
+        isDraggingBottom: false,
+        lastTimestamp: 0,
+        spawnAccumulator: 0,
+        waveSpawnAccumulator: 0,
+        // FTA Winding Proof state
+        ftaPresetId: 'z2_plus_1',
+        ftaR: 1.6,
+        ftaTheta: 0,
+        ftaAutoContracting: false,
+        ftaCustomDegree: 3,
+        ftaCustomRoots: [
+          { re: 1.0, im: 0.4 },
+          { re: -0.7, im: 0.9 },
+          { re: -0.7, im: -0.9 },
+          { re: 0.2, im: -1.3 },
+          { re: 1.3, im: -0.5 }
+        ],
+        ftaOriginFlash: 0,
+        ftaPrevWinding: 2
+      };
+
+      const NOTABLE_COMPLEX = [
+        { label: '1',            re: 1,                  im: 0,                  role: 'Real Unit (r=1, 0°)' },
+        { label: 'i',            re: 0,                  im: 1,                  role: '90° CCW Multiplier' },
+        { label: '-1',           re: -1,                 im: 0,                  role: '180° Rotation (i²)' },
+        { label: '-i',           re: 0,                  im: -1,                 role: '270° Rotation (i³)' },
+        { label: '1 + i',        re: 1,                  im: 1,                  role: '√2 ∠ π/4' },
+        { label: '1 - i',        re: 1,                  im: -1,                 role: 'Conjugate of 1 + i' },
+        { label: '√3 + i',       re: Math.sqrt(3),       im: 1,                  role: '2 ∠ π/6 (30-60-90)' },
+        { label: '1/2 + i√3/2',  re: 0.5,                im: Math.sqrt(3) / 2,   role: 'Cube Root of -1' },
+        { label: '-1/2 + i√3/2', re: -0.5,               im: Math.sqrt(3) / 2,   role: 'Cube Root of 1 (ω)' },
+        { label: '√2/2 + i√2/2', re: Math.SQRT1_2,       im: Math.SQRT1_2,       role: '8th Root of 1 (e^{iπ/4})' },
+        { label: '2i',           re: 0,                  im: 2,                  role: 'Ring r = 2, θ = π/2' },
+        { label: '-1.5 - 1.5i',  re: -1.5,               im: -1.5,               role: 'Quadrant III' }
+      ];
+
+      const OPERATIONS = [
+        { id: 'add',   label: 'z₁ + z₂',    needsZ2: true },
+        { id: 'sub',   label: 'z₁ − z₂',    needsZ2: true },
+        { id: 'mid',   label: 'Mid / Dist', needsZ2: true },
+        { id: 'mul',   label: 'z₁ · z₂',    needsZ2: true },
+        { id: 'div',   label: 'z₁ / z₂',    needsZ2: true },
+        { id: 'conj',  label: 'Conj z̄₁',   needsZ2: false },
+        { id: 'pow',   label: 'Powers zⁿ',  needsZ2: false },
+        { id: 'roots', label: 'Roots z¹/ⁿ', needsZ2: false }
+      ];
+
+      const IDENTITIES = [
+        {
+          id: 'mod_sq',
+          lhs: 'z₁ · z̄₁',
+          rhs: '|z₁|² = a² + b²',
+          hint: 'Multiplying by the conjugate cancels imaginary parts & squares the modulus',
+          evalFn: (z1) => {
+            const prod = cMul(z1, cConj(z1));
+            const r2 = z1.re * z1.re + z1.im * z1.im;
+            return { lhs: formatComplex(prod), rhs: `${r2.toFixed(2)} + 0.00i` };
+          }
+        },
+        {
+          id: 'sum_sq',
+          lhs: 'a² + b²',
+          rhs: '(a + bi)(a − bi)',
+          hint: 'Sum of squares factors cleanly over ℂ using conjugate pairs',
+          evalFn: (z1) => {
+            const sum = z1.re * z1.re + z1.im * z1.im;
+            const prod = cMul(z1, cConj(z1));
+            return { lhs: sum.toFixed(3), rhs: prod.re.toFixed(3) };
+          }
+        },
+        {
+          id: 're_part',
+          lhs: 'Re(z₁)',
+          rhs: '(z₁ + z̄₁) / 2',
+          hint: 'Midpoint between z₁ and z̄₁ lies directly on the Real axis',
+          evalFn: (z1) => {
+            const avg = cAdd(z1, cConj(z1));
+            return { lhs: z1.re.toFixed(3), rhs: (avg.re * 0.5).toFixed(3) };
+          }
+        },
+        {
+          id: 'im_part',
+          lhs: 'Im(z₁)',
+          rhs: '(z₁ − z̄₁) / 2i',
+          hint: 'Vertical chord between z₁ and z̄₁ has length 2·Im(z₁)',
+          evalFn: (z1) => {
+            const diff = cSub(z1, cConj(z1));
+            return { lhs: z1.im.toFixed(3), rhs: (diff.im * 0.5).toFixed(3) };
+          }
+        },
+        {
+          id: 'conj_add',
+          lhs: 'conj(z₁ + z₂)',
+          rhs: 'z̄₁ + z̄₂',
+          needsZ2: true,
+          hint: 'Reflecting the sum across the real axis equals summing the reflections',
+          evalFn: (z1, z2) => ({
+            lhs: formatComplex(cConj(cAdd(z1, z2))),
+            rhs: formatComplex(cAdd(cConj(z1), cConj(z2)))
+          })
+        },
+        {
+          id: 'conj_mul',
+          lhs: 'conj(z₁ · z₂)',
+          rhs: 'z̄₁ · z̄₂',
+          needsZ2: true,
+          hint: 'Angles negate cleanly under conjugation: −(θ₁ + θ₂) = (−θ₁) + (−θ₂)',
+          evalFn: (z1, z2) => ({
+            lhs: formatComplex(cConj(cMul(z1, z2))),
+            rhs: formatComplex(cMul(cConj(z1), cConj(z2)))
+          })
+        },
+        {
+          id: 'mod_prod',
+          lhs: '|z₁ · z₂|',
+          rhs: '|z₁| · |z₂|',
+          needsZ2: true,
+          hint: 'Modulus scales multiplicatively along concentric rings',
+          evalFn: (z1, z2) => ({
+            lhs: cAbs(cMul(z1, z2)).toFixed(3),
+            rhs: (cAbs(z1) * cAbs(z2)).toFixed(3)
+          })
+        },
+        {
+          id: 'demoivre',
+          lhs: '(r·e^{iθ})ⁿ',
+          rhs: 'rⁿ(cos nθ + i·sin nθ)',
+          hint: 'De Moivre’s Theorem: powers raise modulus to n and multiply angle by n',
+          evalFn: (z1, _z2, n) => {
+            const p = cPow(z1, n);
+            const r = cAbs(z1), th = cArg(z1);
+            const rhs = cFromPolar(Math.pow(r, n), n * th);
+            return { lhs: formatComplex(p), rhs: formatComplex(rhs) };
+          }
+        }
+      ];
+
+      const FTA_PRESETS = [
+        {
+          id: 'z2_plus_1',
+          label: 'z² + 1',
+          formula: 'z² + 1',
+          degree: 2,
+          roots: [{ re: 0, im: 1 }, { re: 0, im: -1 }],
+          evalP: (z) => cAdd(cMul(z, z), { re: 1, im: 0 })
+        },
+        {
+          id: 'z3_minus_1',
+          label: 'z³ − 1',
+          formula: 'z³ − 1',
+          degree: 3,
+          roots: [
+            { re: 1, im: 0 },
+            { re: -0.5, im: Math.sqrt(3) / 2 },
+            { re: -0.5, im: -Math.sqrt(3) / 2 }
+          ],
+          evalP: (z) => cSub(cMul(cMul(z, z), z), { re: 1, im: 0 })
+        },
+        {
+          id: 'z4_plus_1',
+          label: 'z⁴ + 1',
+          formula: 'z⁴ + 1 (Leibniz)',
+          degree: 4,
+          roots: [
+            cFromPolar(1, Math.PI / 4),
+            cFromPolar(1, (3 * Math.PI) / 4),
+            cFromPolar(1, (5 * Math.PI) / 4),
+            cFromPolar(1, (7 * Math.PI) / 4)
+          ],
+          evalP: (z) => {
+            const z2 = cMul(z, z);
+            return cAdd(cMul(z2, z2), { re: 1, im: 0 });
+          }
+        },
+        {
+          id: 'z3_mix',
+          label: 'z³ − 2z + 2',
+          formula: 'z³ − 2z + 2',
+          degree: 3,
+          // Approximate roots of z^3 - 2z + 2 = 0
+          roots: [
+            { re: -1.7693, im: 0 },
+            { re: 0.8846, im: 0.5897 },
+            { re: 0.8846, im: -0.5897 }
+          ],
+          evalP: (z) => {
+            const z3 = cMul(cMul(z, z), z);
+            const twoZ = { re: 2 * z.re, im: 2 * z.im };
+            return cAdd(cSub(z3, twoZ), { re: 2, im: 0 });
+          }
+        },
+        {
+          id: 'custom',
+          label: 'Custom Roots',
+          formula: '∏(z − rₖ)',
+          degree: 3,
+          roots: [],
+          evalP: (z) => {
+            let acc = { re: 1, im: 0 };
+            for (let i = 0; i < state.ftaCustomDegree; i++) {
+              acc = cMul(acc, cSub(z, state.ftaCustomRoots[i]));
+            }
+            return acc;
+          }
+        }
+      ];
+
+      function getActiveFtaPreset() {
+        return FTA_PRESETS.find((p) => p.id === state.ftaPresetId) || FTA_PRESETS[0];
+      }
+
+      function getActiveFtaRoots() {
+        const preset = getActiveFtaPreset();
+        if (preset.id === 'custom') {
+          return state.ftaCustomRoots.slice(0, state.ftaCustomDegree);
+        }
+        return preset.roots;
+      }
+
+      // ==========================================
+      // 3. DOM REFERENCES
+      // ==========================================
+      const topCanvasWrapper = document.getElementById('topCanvasWrapper');
+      const bottomCanvasWrapper = document.getElementById('bottomCanvasWrapper');
+      const topCanvas = document.getElementById('topCanvas');
+      const bottomCanvas = document.getElementById('bottomCanvas');
+      const topCtx = topCanvas.getContext('2d', { alpha: false });
+      const bottomCtx = bottomCanvas.getContext('2d', { alpha: false });
+
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const periodInput = document.getElementById('periodInput');
+      const mulIBtn = document.getElementById('mulIBtn');
+      const toggleRingsBtn = document.getElementById('toggleRingsBtn');
+      const ringsDGridBtn = document.getElementById('toggleGridBtn');
+      const gridDot = document.getElementById('gridDot');
+      const toggleot = document.getElementById('ringsDot');
+      const toggleZ2Btn = document.getElementById('toggleZ2Btn');
+      const z2Dot = document.getElementById('z2Dot');
+      const btnRad = document.getElementById('btnRad');
+      const btnDeg = document.getElementById('btnDeg');
+
+      const readoutFormRect = document.getElementById('readoutFormRect');
+      const readoutFormTrig = document.getElementById('readoutFormTrig');
+      const readoutFormCompact = document.getElementById('readoutFormCompact');
+      const readoutFormEuler = document.getElementById('readoutFormEuler');
+
+      const tabFormsBtn = document.getElementById('tabFormsBtn');
+      const tabOpsBtn = document.getElementById('tabOpsBtn');
+      const tabIdentitiesBtn = document.getElementById('tabIdentitiesBtn');
+      const tabFtaBtn = document.getElementById('tabFtaBtn');
+      const clearIdentityBtn = document.getElementById('clearIdentityBtn');
+
+      const viewForms = document.getElementById('viewForms');
+      const viewOps = document.getElementById('viewOps');
+      const viewIdentities = document.getElementById('viewIdentities');
+      const viewFta = document.getElementById('viewFta');
+
+      const formsTableBody = document.getElementById('formsTableBody');
+      const notableComplexBody = document.getElementById('notableComplexBody');
+      const opButtonsGrid = document.getElementById('opButtonsGrid');
+      const opsZ1Label = document.getElementById('opsZ1Label');
+      const opsZ2Wrap = document.getElementById('opsZ2Wrap');
+      const opsZ2Label = document.getElementById('opsZ2Label');
+      const opsNControl = document.getElementById('opsNControl');
+      const opsNVal = document.getElementById('opsNVal');
+      const opsNSlider = document.getElementById('opsNSlider');
+      const opsBreakTitle = document.getElementById('opsBreakTitle');
+      const opsBreakResult = document.getElementById('opsBreakResult');
+      const opsBreakDesc = document.getElementById('opsBreakDesc');
+      const opsBreakMath = document.getElementById('opsBreakMath');
+
+      const z1ReSlider = document.getElementById('z1ReSlider');
+      const z1ImSlider = document.getElementById('z1ImSlider');
+      const z2ReSlider = document.getElementById('z2ReSlider');
+      const z2ImSlider = document.getElementById('z2ImSlider');
+      const z1ReRead = document.getElementById('z1ReRead');
+      const z1ImRead = document.getElementById('z1ImRead');
+      const z2ReRead = document.getElementById('z2ReRead');
+      const z2ImRead = document.getElementById('z2ImRead');
+      const resetZ1Btn = document.getElementById('resetZ1Btn');
+      const resetZ2Btn = document.getElementById('resetZ2Btn');
+
+      const identitiesContainer = document.getElementById('identitiesContainer');
+      const ftaPresetGrid = document.getElementById('ftaPresetGrid');
+      const ftaDegreeBadge = document.getElementById('ftaDegreeBadge');
+      const ftaCustomDegreeWrap = document.getElementById('ftaCustomDegreeWrap');
+      const ftaCustomDegSlider = document.getElementById('ftaCustomDegSlider');
+      const ftaCustomDegVal = document.getElementById('ftaCustomDegVal');
+      const ftaRadiusSlider = document.getElementById('ftaRadiusSlider');
+      const ftaRadiusReadout = document.getElementById('ftaRadiusReadout');
+      const ftaAutoContractBtn = document.getElementById('ftaAutoContractBtn');
+      const ftaRootsInside = document.getElementById('ftaRootsInside');
+      const ftaWindingBig = document.getElementById('ftaWindingBig');
+      const ftaNetAngle = document.getElementById('ftaNetAngle');
+      const ftaPolyFormula = document.getElementById('ftaPolyFormula');
+      const ftaOriginDist = document.getElementById('ftaOriginDist');
+
+      const topLegendStandard = document.getElementById('topLegendStandard');
+      const topLegendFta = document.getElementById('topLegendFta');
+      const bottomLegendFta = document.getElementById('bottomLegendFta');
+      const legendZ2 = document.getElementById('legendZ2');
+      const legendResult = document.getElementById('legendResult');
+      const canvasOverlayBadge = document.getElementById('canvasOverlayBadge');
+      const canvasOverlayText = document.getElementById('canvasOverlayText');
+
+      // ==========================================
+      // 4. PRE-RENDERED GLOW SPRITES
+      // ==========================================
+      function createGlowSprite(size, innerColor, midColor, outerColor) {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const gctx = c.getContext('2d');
+        const half = size * 0.5;
+        const grad = gctx.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0.0, innerColor);
+        grad.addColorStop(0.28, midColor);
+        grad.addColorStop(0.65, outerColor);
+        grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+        gctx.fillStyle = grad;
+        gctx.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      const SPRITES = {
+        lime: createGlowSprite(64, 'rgba(255,255,255,1)', 'rgba(223,255,0,0.85)', 'rgba(223,255,0,0.18)'),
+        cyan: createGlowSprite(48, 'rgba(255,255,255,1)', 'rgba(0,243,255,0.85)', 'rgba(0,243,255,0.15)'),
+        magenta: createGlowSprite(48, 'rgba(255,255,255,1)', 'rgba(255,42,133,0.85)', 'rgba(255,42,133,0.15)'),
+        purple: createGlowSprite(56, 'rgba(255,255,255,1)', 'rgba(184,77,255,0.9)', 'rgba(184,77,255,0.2)'),
+        amber: createGlowSprite(56, 'rgba(255,255,255,1)', 'rgba(255,174,0,0.9)', 'rgba(255,174,0,0.18)'),
+        sparkLime: createGlowSprite(24, 'rgba(255,255,240,1)', 'rgba(223,255,0,0.8)', 'rgba(223,255,0,0.1)'),
+        sparkWhite: createGlowSprite(24, 'rgba(255,255,255,1)', 'rgba(210,255,180,0.8)', 'rgba(223,255,0,0.1)')
+      };
+
+      // ==========================================
+      // 5. OFFSCREEN STATIC LAYERS & METRICS
+      // ==========================================
+      const topStaticLayer = document.createElement('canvas');
+      const topStaticCtx = topStaticLayer.getContext('2d', { alpha: false });
+      const bottomStaticLayer = document.createElement('canvas');
+      const bottomStaticCtx = bottomStaticLayer.getContext('2d', { alpha: false });
+
+      const topMetrics = { w: 0, h: 0, dpr: 1, cx: 0, cy: 0, scale: 60 }; // pixels per 1 unit
+      const waveMetrics = { w: 0, h: 0, dpr: 1, padLeft: 14, padRight: 14, padTop: 8, padBottom: 18, plotW: 100, plotH: 100, midY: 50, ampY: 40 };
+
+      function getBottomTrackLayout() {
+        const { padLeft, padTop, plotW, plotH } = waveMetrics;
+        const trackGap = 20;
+        const trackH = Math.max(24, (plotH - trackGap) * 0.5);
+        const modTop = padTop;
+        const argTop = modTop + trackH + trackGap;
+        return { padLeft, plotW, trackGap, trackH, modTop, argTop };
+      }
+      const ftaOutMetrics = { w: 0, h: 0, dpr: 1, cx: 0, cy: 0, scale: 40 };
+
+      function rebuildTopStaticLayer() {
+        const { w, h, dpr, cx, cy, scale } = topMetrics;
+        if (w <= 0 || h <= 0) return;
+
+        topStaticLayer.width = Math.round(w * dpr);
+        topStaticLayer.height = Math.round(h * dpr);
+        const ctx = topStaticCtx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ctx.fillStyle = BG_COLOR;
+        ctx.fillRect(0, 0, w, h);
+
+        // Ambient glow
+        const bgGrad = ctx.createRadialGradient(cx, cy, scale * 0.1, cx, cy, Math.max(w, h) * 0.65);
+        bgGrad.addColorStop(0, 'rgba(223, 255, 0, 0.04)');
+        bgGrad.addColorStop(0.5, 'rgba(0, 243, 255, 0.02)');
+        bgGrad.addColorStop(1, 'rgba(6, 8, 15, 0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Cartesian grid (0.5 and 1.0 units)
+        if (state.showGrid) {
+          const halfStep = scale * 0.5;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.055)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let x = cx % halfStep; x < w; x += halfStep) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+          for (let y = cy % halfStep; y < h; y += halfStep) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+          ctx.beginPath();
+          for (let x = cx % scale; x < w; x += scale) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+          for (let y = cy % scale; y < h; y += scale) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+          ctx.stroke();
+        }
+
+        // Concentric Modulus Rings & Polar Spokes
+        if (state.showRings) {
+          const maxRUnits = Math.ceil(Math.hypot(w, h) / scale) + 1;
+          for (let r = 0.5; r <= maxRUnits; r += 0.5) {
+            const pxR = r * scale;
+            const isUnit = Math.abs(r - 1.0) < 1e-6;
+            const isInt = Math.abs(r - Math.round(r)) < 1e-6;
+            if (isUnit) {
+              ctx.strokeStyle = 'rgba(223, 255, 0, 0.36)';
+              ctx.lineWidth = 1.8;
+            } else if (isInt) {
+              ctx.strokeStyle = 'rgba(0, 243, 255, 0.16)';
+              ctx.lineWidth = 1.1;
+            } else {
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+              ctx.lineWidth = 1;
+            }
+            ctx.beginPath();
+            ctx.arc(cx, cy, pxR, 0, TWO_PI);
+            ctx.stroke();
+
+            if (isInt && r <= 4) {
+              ctx.font = '500 10px "JetBrains Mono", monospace';
+              ctx.fillStyle = isUnit ? 'rgba(223, 255, 0, 0.8)' : 'rgba(0, 243, 255, 0.55)';
+              ctx.textAlign = 'left';
+              ctx.fillText(`r=${r}`, cx + pxR * Math.SQRT1_2 + 3, cy - pxR * Math.SQRT1_2 - 3);
+            }
+          }
+
+          // Polar spokes every 30° & 45°
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+          ctx.lineWidth = 1;
+          const spokeAngles = [Math.PI / 6, Math.PI / 4, Math.PI / 3, (2 * Math.PI) / 3, (3 * Math.PI) / 4, (5 * Math.PI) / 6];
+          const outer = maxRUnits * scale;
+          ctx.beginPath();
+          for (let i = 0; i < spokeAngles.length; i++) {
+            const a = spokeAngles[i];
+            const dx = Math.cos(a) * outer;
+            const dy = Math.sin(a) * outer;
+            ctx.moveTo(cx - dx, cy + dy);
+            ctx.lineTo(cx + dx, cy - dy);
+          }
+          ctx.stroke();
+        }
+
+        // Main Real (X) & Imaginary (Y) Axes
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(12, cy);
+        ctx.lineTo(w - 12, cy);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 42, 133, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(cx, 12);
+        ctx.lineTo(cx, h - 12);
+        ctx.stroke();
+
+        // Axis ticks & labels
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        for (let k = -4; k <= 4; k++) {
+          if (k === 0) continue;
+          const px = cx + k * scale;
+          if (px > 18 && px < w - 18) {
+            ctx.fillStyle = 'rgba(0, 243, 255, 0.65)';
+            ctx.fillText(`${k}`, px, cy + 13);
+          }
+          const py = cy - k * scale;
+          if (py > 18 && py < h - 18) {
+            ctx.fillStyle = 'rgba(255, 42, 133, 0.65)';
+            ctx.fillText(`${k === 1 ? 'i' : k === -1 ? '-i' : k + 'i'}`, cx - 16, py + 3);
+          }
+        }
+
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.75)';
+        ctx.textAlign = 'right';
+        ctx.fillText('Re', w - 14, cy - 8);
+        ctx.fillStyle = 'rgba(255, 42, 133, 0.75)';
+        ctx.textAlign = 'left';
+        ctx.fillText('Im', cx + 8, 20);
+      }
+
+      function rebuildBottomStaticLayer() {
+        const { w, h, dpr } = waveMetrics;
+        if (w <= 0 || h <= 0) return;
+
+        bottomStaticLayer.width = Math.round(w * dpr);
+        bottomStaticLayer.height = Math.round(h * dpr);
+        const ctx = bottomStaticCtx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ctx.fillStyle = BG_COLOR;
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.activeTab === 'fta') {
+          // FTA Output P(z) Plane Static Grid
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const scale = ftaOutMetrics.scale;
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let x = cx % scale; x < w; x += scale) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+          for (let y = cy % scale; y < h; y += scale) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255, 174, 0, 0.25)';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(12, cy); ctx.lineTo(w - 12, cy);
+          ctx.moveTo(cx, 12); ctx.lineTo(cx, h - 12);
+          ctx.stroke();
+
+          // Origin target crosshair
+          ctx.strokeStyle = 'rgba(255, 174, 0, 0.55)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8, 0, TWO_PI);
+          ctx.stroke();
+
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = 'rgba(255, 174, 0, 0.75)';
+          ctx.textAlign = 'left';
+          ctx.fillText('Origin (0,0)', cx + 10, cy + 12);
+          ctx.fillStyle = 'rgba(0, 243, 255, 0.8)';
+          ctx.fillText('Output P(z)-Plane', 12, 18);
+          return;
+        }
+
+        // Standard Mode: Modulus |z| & Argument arg(z) Polar Spectrum Tracks
+        const { padLeft, plotW, trackH, modTop, argTop } = getBottomTrackLayout();
+        const modMidY = modTop + trackH * 0.5;
+        const argMidY = argTop + trackH * 0.5;
+
+        // Track backgrounds
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.fillRect(padLeft, modTop, plotW, trackH);
+        ctx.fillRect(padLeft, argTop, plotW, trackH);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padLeft + 0.5, modTop + 0.5, plotW - 1, trackH - 1);
+        ctx.strokeRect(padLeft + 0.5, argTop + 0.5, plotW - 1, trackH - 1);
+
+        // Track Headers (overlaid in top-right corner of each bar)
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#00f3ff';
+        ctx.fillText('MODULUS |z|  (Scaling)', padLeft + plotW - 10, modTop + 18);
+        ctx.fillStyle = '#ffae00';
+        ctx.fillText('ARGUMENT arg(z)  (Rotation)', padLeft + plotW - 10, argTop + 18);
+
+        // Modulus Track Ticks (0 to 5)
+        const maxMod = 5;
+        ctx.textAlign = 'center';
+        for (let r = 0; r <= maxMod; r++) {
+          const x = padLeft + (r / maxMod) * plotW;
+          const isUnit = r === 1;
+          ctx.strokeStyle = isUnit ? 'rgba(223, 255, 0, 0.45)' : 'rgba(148, 163, 184, 0.14)';
+          ctx.lineWidth = isUnit ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(x, modTop);
+          ctx.lineTo(x, modTop + trackH);
+          ctx.stroke();
+
+          ctx.fillStyle = isUnit ? '#dfff00' : 'rgba(148, 163, 184, 0.75)';
+          ctx.fillText(isUnit ? '1 (unit)' : `${r}`, x, modTop + trackH + 12);
+        }
+
+        // Argument Track Ticks (0 to 2π)
+        const argTicks = [
+          { rad: 0, radStr: '0', degStr: '0°' },
+          { rad: Math.PI / 2, radStr: 'π/2', degStr: '90°' },
+          { rad: Math.PI, radStr: 'π', degStr: '180°' },
+          { rad: (3 * Math.PI) / 2, radStr: '3π/2', degStr: '270°' },
+          { rad: TWO_PI, radStr: '2π', degStr: '360°' }
+        ];
+        for (let i = 0; i < argTicks.length; i++) {
+          const t = argTicks[i];
+          const x = padLeft + (t.rad / TWO_PI) * plotW;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, argTop);
+          ctx.lineTo(x, argTop + trackH);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
+          ctx.fillText(state.unitMode === 'rad' ? t.radStr : t.degStr, x, argTop + trackH + 12);
+        }
+
+        // Subtle center guide lines
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(padLeft, modMidY);
+        ctx.lineTo(padLeft + plotW, modMidY);
+        ctx.moveTo(padLeft, argMidY);
+        ctx.lineTo(padLeft + plotW, argMidY);
+        ctx.stroke();
+      }
+
+      // ==========================================
+      // 6. ZERO-GC PARTICLE POOLS
+      // ==========================================
+      const POOL_SIZE = 200;
+      const particles = Array.from({ length: POOL_SIZE }, () => ({
+        active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, size: 4, isWhite: false
+      }));
+      let poolCursor = 0;
+
+      function spawnTopParticle(px, py) {
+        const p = particles[poolCursor];
+        poolCursor = (poolCursor + 1) % POOL_SIZE;
+        const t = 0.2 + Math.random() * 0.8;
+        p.active = true;
+        p.x = topMetrics.cx + (px - topMetrics.cx) * t + (Math.random() - 0.5) * 3;
+        p.y = topMetrics.cy + (py - topMetrics.cy) * t + (Math.random() - 0.5) * 3;
+        p.vx = (Math.random() - 0.5) * 14;
+        p.vy = 16 + Math.random() * 30;
+        p.life = 0;
+        p.maxLife = 0.5 + Math.random() * 0.6;
+        p.size = 4 + Math.random() * 5;
+        p.isWhite = Math.random() > 0.7;
+      }
+
+      const WAVE_POOL_SIZE = 140;
+      const waveParticles = Array.from({ length: WAVE_POOL_SIZE }, () => ({
+        active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, size: 4, isWhite: false
+      }));
+      let wavePoolCursor = 0;
+
+      function spawnWaveParticle(barX) {
+        const p = waveParticles[wavePoolCursor];
+        wavePoolCursor = (wavePoolCursor + 1) % WAVE_POOL_SIZE;
+        p.active = true;
+        p.x = barX + (Math.random() - 0.5) * 3;
+        p.y = waveMetrics.padTop + Math.random() * waveMetrics.plotH;
+        p.vx = (Math.random() - 0.5) * 12;
+        p.vy = 16 + Math.random() * 28;
+        p.life = 0;
+        p.maxLife = 0.5 + Math.random() * 0.55;
+        p.size = 4 + Math.random() * 5;
+        p.isWhite = Math.random() > 0.7;
+      }
+
+      // ==========================================
+      // 7. DOM BUILDERS & STRING-DIFFED UPDATES
+      // ==========================================
+      const domCache = {};
+      function setTextCached(key, el, val) {
+        if (domCache[key] !== val) {
+          domCache[key] = val;
+          el.textContent = val;
+        }
+      }
+
+      const formRows = {};
+      function buildFormsTable() {
+        const rows = [
+          { key: 're',   name: 'Real Part Re(z₁)',      formula: 'a',           color: 'text-[#00f3ff]' },
+          { key: 'im',   name: 'Imaginary Part Im(z₁)', formula: 'b',           color: 'text-[#ff2a85]' },
+          { key: 'mod',  name: 'Modulus |z₁|',          formula: '√(a² + b²)',  color: 'text-[#dfff00]' },
+          { key: 'arg',  name: 'Argument arg(z₁)',      formula: 'atan2(b, a)', color: 'text-amber-300' },
+          { key: 'conj', name: 'Conjugate z̄₁',          formula: 'a − bi',      color: 'text-cyan-200' },
+          { key: 'inv',  name: 'Reciprocal 1/z₁',       formula: 'z̄₁ / |z₁|²',  color: 'text-purple-300' }
+        ];
+        const frag = document.createDocumentFragment();
+        rows.forEach((r) => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-800/30 transition-colors';
+          const td1 = document.createElement('td');
+          td1.className = `py-2 px-3 font-semibold ${r.color}`;
+          td1.textContent = r.name;
+          const td2 = document.createElement('td');
+          td2.className = 'py-2 px-2.5 text-slate-400';
+          td2.textContent = r.formula;
+          const td3 = document.createElement('td');
+          td3.className = `py-2 px-3 text-right font-semibold ${r.color}`;
+          td3.textContent = '—';
+          tr.append(td1, td2, td3);
+          frag.appendChild(tr);
+          formRows[r.key] = td3;
+        });
+        formsTableBody.innerHTML = '';
+        formsTableBody.appendChild(frag);
+      }
+
+      const notableArgEls = [];
+      function buildNotableComplexTable() {
+        const frag = document.createDocumentFragment();
+        notableArgEls.length = 0;
+        NOTABLE_COMPLEX.forEach((item) => {
+          const z = { re: item.re, im: item.im };
+          const r = cAbs(z);
+          const th = cArg(z);
+          const tr = document.createElement('tr');
+          tr.className = 'cursor-pointer hover:bg-slate-800/40 transition-colors';
+
+          const tdZ = document.createElement('td');
+          tdZ.className = 'py-2 px-3 font-bold text-white whitespace-nowrap';
+          tdZ.textContent = item.label;
+
+          const tdR = document.createElement('td');
+          tdR.className = 'py-2 px-3 text-[#dfff00] whitespace-nowrap';
+          tdR.textContent = r.toFixed(3);
+
+          const tdAng = document.createElement('td');
+          tdAng.className = 'py-2 px-3 text-amber-300 whitespace-nowrap';
+          tdAng.textContent = formatAngle(th, state.unitMode);
+          notableArgEls.push({ el: tdAng, th });
+
+          const tdRole = document.createElement('td');
+          tdRole.className = 'py-2 px-3 text-right text-slate-400';
+          tdRole.textContent = item.role;
+
+          tr.append(tdZ, tdR, tdAng, tdRole);
+          tr.addEventListener('click', () => {
+            state.z1.re = item.re;
+            state.z1.im = item.im;
+            syncCoordinateSliders();
+          });
+          frag.appendChild(tr);
+        });
+        notableComplexBody.innerHTML = '';
+        notableComplexBody.appendChild(frag);
+      }
+
+      const opBtnEls = {};
+      function buildOperationsUI() {
+        const frag = document.createDocumentFragment();
+        OPERATIONS.forEach((op) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-2 py-1.5 text-xs font-mono-tech font-semibold border transition-all text-center';
+          btn.textContent = op.label;
+          btn.addEventListener('click', () => {
+            state.activeOp = op.id;
+            setZ2Enabled(Boolean(op.needsZ2));
+            refreshOperationButtons();
+          });
+          frag.appendChild(btn);
+          opBtnEls[op.id] = btn;
+        });
+        opButtonsGrid.innerHTML = '';
+        opButtonsGrid.appendChild(frag);
+        refreshOperationButtons();
+      }
+
+      function refreshOperationButtons() {
+        OPERATIONS.forEach((op) => {
+          const btn = opBtnEls[op.id];
+          if (op.id === state.activeOp) {
+            btn.className = 'px-2 py-1.5 text-xs font-mono-tech font-semibold border border-[#ffae00] bg-[#ffae00]/20 text-[#ffae00] transition-all text-center';
+          } else {
+            btn.className = 'px-2 py-1.5 text-xs font-mono-tech font-semibold border border-slate-800 bg-[#080b14] text-slate-300 hover:border-slate-600 transition-all text-center';
+          }
+        });
+        const showN = state.activeOp === 'pow' || state.activeOp === 'roots';
+        opsNControl.classList.toggle('hidden', !showN);
+        if (state.activeOp === 'roots') {
+          opsNSlider.min = '2';
+          if (state.powerN < 2) {
+            state.powerN = 2;
+            opsNSlider.value = '2';
+          }
+        } else {
+          opsNSlider.min = '1';
+        }
+      }
+
+      const identityDomRefs = {};
+      function buildIdentitiesUI() {
+        const frag = document.createDocumentFragment();
+        IDENTITIES.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'group px-3 py-2.5 cursor-pointer hover:bg-slate-800/35 transition-colors flex flex-col gap-1';
+
+          const top = document.createElement('div');
+          top.className = 'flex items-center justify-between gap-2';
+
+          const formula = document.createElement('div');
+          formula.className = 'font-mono-tech text-xs sm:text-sm font-semibold text-white';
+          formula.innerHTML = `<span class="text-[#00f3ff]">${item.lhs}</span> <span class="text-slate-500">=</span> <span class="text-[#dfff00]">${item.rhs}</span>`;
+
+          const badge = document.createElement('span');
+          badge.className = 'text-[10px] font-mono-tech px-1.5 py-0.5 bg-slate-900 text-slate-400 border border-slate-800 group-hover:text-purple-200 group-hover:border-purple-500/40';
+          badge.textContent = 'Inspect';
+          top.append(formula, badge);
+
+          const bottom = document.createElement('div');
+          bottom.className = 'flex items-center justify-between text-[11px] font-mono-tech text-slate-400';
+          const evalEl = document.createElement('span');
+          evalEl.className = 'text-slate-300';
+          const tagEl = document.createElement('span');
+          tagEl.className = 'text-emerald-400/80 text-[10px]';
+          tagEl.textContent = '✓ Verified';
+          bottom.append(evalEl, tagEl);
+
+          row.append(top, bottom);
+          row.addEventListener('click', () => setActiveIdentity(item.id));
+          frag.appendChild(row);
+          identityDomRefs[item.id] = { row, badge, evalEl };
+        });
+        identitiesContainer.innerHTML = '';
+        identitiesContainer.appendChild(frag);
+      }
+
+      function setActiveIdentity(id) {
+        state.activeIdentityId = state.activeIdentityId === id ? null : id;
+        IDENTITIES.forEach((item) => {
+          const ref = identityDomRefs[item.id];
+          if (item.id === state.activeIdentityId) {
+            ref.row.classList.add('bg-[#b84dff]/15', 'ring-1', 'ring-inset', 'ring-[#b84dff]/60');
+            ref.badge.textContent = 'Visualizing';
+            ref.badge.className = 'text-[10px] font-mono-tech px-1.5 py-0.5 bg-[#b84dff]/30 text-purple-200 border border-purple-400/50';
+          } else {
+            ref.row.classList.remove('bg-[#b84dff]/15', 'ring-1', 'ring-inset', 'ring-[#b84dff]/60');
+            ref.badge.textContent = 'Inspect';
+            ref.badge.className = 'text-[10px] font-mono-tech px-1.5 py-0.5 bg-slate-900 text-slate-400 border border-slate-800 group-hover:text-purple-200 group-hover:border-purple-500/40';
+          }
+        });
+
+        const active = IDENTITIES.find((x) => x.id === state.activeIdentityId);
+        if (active) {
+          clearIdentityBtn.classList.remove('hidden');
+          canvasOverlayBadge.classList.remove('hidden');
+          canvasOverlayText.textContent = `${active.lhs} = ${active.rhs} — ${active.hint}`;
+          if (active.needsZ2 && !state.showZ2) setZ2Enabled(true);
+        } else {
+          clearIdentityBtn.classList.add('hidden');
+          canvasOverlayBadge.classList.add('hidden');
+        }
+      }
+
+      const ftaPresetBtns = {};
+      function buildFtaPresetsUI() {
+        const frag = document.createDocumentFragment();
+        FTA_PRESETS.forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-2.5 py-1 text-xs font-mono-tech font-semibold border transition-all';
+          btn.textContent = p.label;
+          btn.addEventListener('click', () => {
+            state.ftaPresetId = p.id;
+            refreshFtaPresetsUI();
+          });
+          frag.appendChild(btn);
+          ftaPresetBtns[p.id] = btn;
+        });
+        ftaPresetGrid.innerHTML = '';
+        ftaPresetGrid.appendChild(frag);
+        refreshFtaPresetsUI();
+      }
+
+      function refreshFtaPresetsUI() {
+        FTA_PRESETS.forEach((p) => {
+          const btn = ftaPresetBtns[p.id];
+          if (p.id === state.ftaPresetId) {
+            btn.className = 'px-2.5 py-1 text-xs font-mono-tech font-semibold border border-[#dfff00] bg-[#dfff00]/15 text-[#dfff00] transition-all';
+          } else {
+            btn.className = 'px-2.5 py-1 text-xs font-mono-tech font-semibold border border-slate-800 bg-[#080b14] text-slate-300 hover:border-slate-600 transition-all';
+          }
+        });
+        const preset = getActiveFtaPreset();
+        const deg = preset.id === 'custom' ? state.ftaCustomDegree : preset.degree;
+        ftaCustomDegreeWrap.classList.toggle('hidden', preset.id !== 'custom');
+        setTextCached('ftaDeg', ftaDegreeBadge, `Degree n = ${deg}`);
+        setTextCached('ftaForm', ftaPolyFormula, preset.formula);
+      }
+
+      // ==========================================
+      // 8. LIVE OPERATION & READOUT COMPUTATION
+      // ==========================================
+      function computeActiveOperationResult() {
+        const z1 = state.z1;
+        const z2 = state.z2;
+        const r1 = cAbs(z1), th1 = cArg(z1);
+        const r2 = cAbs(z2), th2 = cArg(z2);
+        const n = state.powerN;
+
+        switch (state.activeOp) {
+          case 'add': {
+            const res = cAdd(z1, z2);
+            return {
+              title: 'Result (z₁ + z₂)',
+              val: res,
+              sub: `r = ${cAbs(res).toFixed(2)}, θ = ${formatAngle(cArg(res), state.unitMode)}`,
+              breakTitle: 'Addition: Parallelogram & Tip-to-Tail',
+              desc: 'Adding z₁ + z₂ adds real and imaginary components independently, translating vector z₁ by z₂.',
+              lines: [
+                `Re: ${formatSigned(z1.re)} + (${formatSigned(z2.re)}) = ${formatSigned(res.re)}`,
+                `Im: ${formatSigned(z1.im)} + (${formatSigned(z2.im)}) = ${formatSigned(res.im)}`
+              ]
+            };
+          }
+          case 'sub': {
+            const res = cSub(z1, z2);
+            return {
+              title: 'Result (z₁ − z₂)',
+              val: res,
+              sub: `|z₁ − z₂| = ${cAbs(res).toFixed(3)}`,
+              breakTitle: 'Subtraction: Difference Vector',
+              desc: 'z₁ − z₂ is the vector pointing from z₂ to z₁; its modulus is the Euclidean distance between them.',
+              lines: [
+                `z₁ − z₂ = (${formatSigned(z1.re)} − ${formatSigned(z2.re)}) + (${formatSigned(z1.im)} − ${formatSigned(z2.im)})i`,
+                `Distance |z₁ − z₂| = √(${(res.re * res.re).toFixed(2)} + ${(res.im * res.im).toFixed(2)}) = ${cAbs(res).toFixed(3)}`
+              ]
+            };
+          }
+          case 'mid': {
+            const mid = { re: (z1.re + z2.re) * 0.5, im: (z1.im + z2.im) * 0.5 };
+            const dist = cAbs(cSub(z1, z2));
+            return {
+              title: 'Midpoint (z₁+z₂)/2',
+              val: mid,
+              sub: `Dist |z₁ − z₂| = ${dist.toFixed(3)}`,
+              breakTitle: 'Distance & Midpoint on ℂ',
+              desc: 'The midpoint averages the real and imaginary coordinates; distance is the modulus of their difference.',
+              lines: [
+                `Midpoint = (${formatComplex(mid)})`,
+                `Distance = |z₁ − z₂| = ${dist.toFixed(4)}`
+              ]
+            };
+          }
+          case 'mul': {
+            const res = cMul(z1, z2);
+            return {
+              title: 'Product (z₁ · z₂)',
+              val: res,
+              sub: `r = ${(r1 * r2).toFixed(2)}, θ = ${formatAngle(th1 + th2, state.unitMode)}`,
+              breakTitle: 'Multiplication: Scale & Rotate',
+              desc: 'Multiplying complex numbers multiplies their moduli (concentric ring jump) and adds their angles.',
+              lines: [
+                `|z₁·z₂| = |z₁|·|z₂| = ${r1.toFixed(2)} × ${r2.toFixed(2)} = ${(r1 * r2).toFixed(3)}`,
+                `arg(z₁·z₂) = θ₁ + θ₂ = ${formatAngle(th1, state.unitMode)} + ${formatAngle(th2, state.unitMode)} = ${formatAngle(th1 + th2, state.unitMode)}`
+              ]
+            };
+          }
+          case 'div': {
+            const res = cDiv(z1, z2);
+            return {
+              title: 'Quotient (z₁ / z₂)',
+              val: res,
+              sub: Number.isFinite(res.re) ? `r = ${(r1 / r2).toFixed(2)}, θ = ${formatAngle(th1 - th2, state.unitMode)}` : 'undef',
+              breakTitle: 'Division: Inverse Scale & Subtract Angle',
+              desc: 'Dividing by z₂ divides moduli (r₁/r₂) and subtracts angles (θ₁ − θ₂), or multiplies numerator & denominator by z̄₂.',
+              lines: [
+                `|z₁/z₂| = ${r1.toFixed(2)} / ${r2.toFixed(2)} = ${Number.isFinite(res.re) ? (r1 / r2).toFixed(3) : 'undef'}`,
+                `arg(z₁/z₂) = θ₁ − θ₂ = ${formatAngle(th1 - th2, state.unitMode)}`
+              ]
+            };
+          }
+          case 'conj': {
+            const res = cConj(z1);
+            return {
+              title: 'Conjugate z̄₁',
+              val: res,
+              sub: `r = ${r1.toFixed(2)}, θ = ${formatAngle(-th1, state.unitMode)}`,
+              breakTitle: 'Conjugation: Real-Axis Mirror',
+              desc: 'Conjugating negates the imaginary part (b → −b) and negates the polar angle (θ → −θ) while keeping |z| unchanged.',
+              lines: [
+                `z̄₁ = ${formatComplex(res)}`,
+                `z₁ · z̄₁ = |z₁|² = ${(r1 * r1).toFixed(3)}`
+              ]
+            };
+          }
+          case 'pow': {
+            const res = cPow(z1, n);
+            return {
+              title: `Power (z₁^${n})`,
+              val: res,
+              sub: `r^${n} = ${Math.pow(r1, n).toFixed(2)}, ${n}θ = ${formatAngle(n * th1, state.unitMode)}`,
+              breakTitle: `De Moivre Power Spiral (z₁^${n})`,
+              desc: 'Repeated multiplication traces a logarithmic spiral: |z| > 1 spirals out, |z| < 1 spirals in, |z| = 1 orbits the unit ring.',
+              lines: [
+                `|z₁^${n}| = ${r1.toFixed(2)}^${n} = ${Math.pow(r1, n).toFixed(3)}`,
+                `arg(z₁^${n}) = ${n}·θ₁ = ${formatAngle(n * th1, state.unitMode)}`
+              ]
+            };
+          }
+          case 'roots': {
+            const rootR = Math.pow(r1, 1 / n);
+            const root0 = cFromPolar(rootR, th1 / n);
+            return {
+              title: `Principal Root z₁^(1/${n})`,
+              val: root0,
+              sub: `${n} roots on ring r = ${rootR.toFixed(3)}`,
+              breakTitle: `${n}th Roots: Regular ${n}-gon`,
+              desc: `The ${n} complex ${n}th roots sit on a circle of radius r^(1/${n}) spaced evenly by 2π/${n}.`,
+              lines: [
+                `Radius: ${r1.toFixed(2)}^(1/${n}) = ${rootR.toFixed(3)}`,
+                `Spacing: ${state.unitMode === 'rad' ? `2π/${n}` : `${(360 / n).toFixed(1)}°`} (k = 0..${n - 1})`
+              ]
+            };
+          }
+        }
+      }
+
+      function updateReadoutsAndDOM() {
+        const z1 = state.z1;
+        const r1 = cAbs(z1);
+        const th1 = cArg(z1);
+        const conj1 = cConj(z1);
+        const inv1 = cDiv({ re: 1, im: 0 }, z1);
+        const angStr = formatAngle(th1, state.unitMode);
+
+        // Top 4-Card Banner: 4 Forms of z₁
+        setTextCached('b_rect', readoutFormRect, formatComplex(z1));
+        setTextCached('b_trig', readoutFormTrig, `${r1.toFixed(2)}(cos ${angStr} + i sin ${angStr})`);
+        setTextCached('b_comp', readoutFormCompact, `${r1.toFixed(3)} ∠ ${angStr}`);
+        setTextCached('b_euler', readoutFormEuler, `${r1.toFixed(3)} · e^(${angStr}·i)`);
+
+        if (state.activeTab === 'forms') {
+          setTextCached('p_re', formRows.re, formatSigned(z1.re, 4));
+          setTextCached('p_im', formRows.im, formatSigned(z1.im, 4));
+          setTextCached('p_mod', formRows.mod, r1.toFixed(4));
+          setTextCached('p_arg', formRows.arg, angStr);
+          setTextCached('p_conj', formRows.conj, formatComplex(conj1));
+          setTextCached('p_inv', formRows.inv, formatComplex(inv1));
+        }
+
+        const opRes = computeActiveOperationResult();
+
+        if (state.activeTab === 'ops') {
+          setTextCached('opsZ1', opsZ1Label, formatComplex(z1));
+          setTextCached('opsZ2', opsZ2Label, formatComplex(state.z2));
+          setTextCached('opsN', opsNVal, String(state.powerN));
+          setTextCached('opsBT', opsBreakTitle, opRes.breakTitle);
+          setTextCached('opsBR', opsBreakResult, formatComplex(opRes.val));
+          setTextCached('opsBD', opsBreakDesc, opRes.desc);
+          const mathHtml = opRes.lines.map((l) => `<div>${l}</div>`).join('');
+          if (domCache.opsMath !== mathHtml) {
+            domCache.opsMath = mathHtml;
+            opsBreakMath.innerHTML = mathHtml;
+          }
+        }
+
+        if (state.activeTab === 'identities') {
+          IDENTITIES.forEach((item) => {
+            const res = item.evalFn(z1, state.z2, state.powerN);
+            setTextCached(`id_${item.id}`, identityDomRefs[item.id].evalEl, `${res.lhs}  =  ${res.rhs}`);
+          });
+        }
+      }
+
+      function syncCoordinateSliders() {
+        z1ReSlider.value = state.z1.re.toFixed(2);
+        z1ImSlider.value = state.z1.im.toFixed(2);
+        z2ReSlider.value = state.z2.re.toFixed(2);
+        z2ImSlider.value = state.z2.im.toFixed(2);
+        setTextCached('sl_z1r', z1ReRead, state.z1.re.toFixed(2));
+        setTextCached('sl_z1i', z1ImRead, state.z1.im.toFixed(2));
+        setTextCached('sl_z2r', z2ReRead, state.z2.re.toFixed(2));
+        setTextCached('sl_z2i', z2ImRead, state.z2.im.toFixed(2));
+      }
+
+      // ==========================================
+      // 9. UI CONTROLS & TABS
+      // ==========================================
+      function updateTopLegendVisibility() {
+        const hasAmberResult = state.activeTab === 'ops'
+          ? (state.activeOp !== 'conj' && (state.activeOp === 'pow' || state.activeOp === 'roots' || state.showZ2))
+          : state.showZ2;
+        legendResult.classList.toggle('hidden', !hasAmberResult);
+      }
+
+      function setZ2Enabled(enabled) {
+        state.showZ2 = enabled;
+        legendZ2.classList.toggle('hidden', !enabled);
+        opsZ2Wrap.classList.toggle('hidden', !enabled);
+        updateTopLegendVisibility();
+        if (enabled) {
+          toggleZ2Btn.classList.remove('opacity-50');
+          z2Dot.classList.add('bg-[#b84dff]', 'shadow-[0_0_6px_#b84dff]');
+          z2Dot.classList.remove('bg-slate-600');
+        } else {
+          toggleZ2Btn.classList.add('opacity-50');
+          z2Dot.classList.remove('bg-[#b84dff]', 'shadow-[0_0_6px_#b84dff]');
+          z2Dot.classList.add('bg-slate-600');
+        }
+      }
+
+      function setActiveTab(tab) {
+        if (state.activeTab === tab) return;
+        state.activeTab = tab;
+
+        const tabs = [
+          { id: 'forms', btn: tabFormsBtn, view: viewForms },
+          { id: 'ops', btn: tabOpsBtn, view: viewOps },
+          { id: 'identities', btn: tabIdentitiesBtn, view: viewIdentities },
+          { id: 'fta', btn: tabFtaBtn, view: viewFta }
+        ];
+        tabs.forEach((t) => {
+          const active = t.id === tab;
+          t.btn.setAttribute('aria-selected', String(active));
+          t.btn.className = active
+            ? 'px-2.5 py-1 text-xs font-semibold transition-all bg-[#dfff00]/15 text-[#dfff00] border border-[#dfff00]/35 whitespace-nowrap'
+            : 'px-2.5 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent whitespace-nowrap';
+          t.view.classList.toggle('hidden', !active);
+        });
+
+        const isFta = tab === 'fta';
+        topLegendStandard.classList.toggle('hidden', isFta);
+        topLegendFta.classList.toggle('hidden', !isFta);
+        bottomLegendFta.classList.toggle('hidden', !isFta);
+        if (isFta) {
+          canvasOverlayBadge.classList.add('hidden');
+        } else if (state.activeIdentityId) {
+          canvasOverlayBadge.classList.remove('hidden');
+        }
+
+        if (tab === 'ops') {
+          const opMeta = OPERATIONS.find((o) => o.id === state.activeOp);
+          setZ2Enabled(Boolean(opMeta && opMeta.needsZ2));
+        } else if (tab === 'identities') {
+          const activeId = IDENTITIES.find((x) => x.id === state.activeIdentityId);
+          setZ2Enabled(Boolean(activeId && activeId.needsZ2));
+        } else {
+          setZ2Enabled(false);
+        }
+        updateTopLegendVisibility();
+
+        rebuildBottomStaticLayer();
+        updateReadoutsAndDOM();
+      }
+
+      tabFormsBtn.addEventListener('click', () => setActiveTab('forms'));
+      tabOpsBtn.addEventListener('click', () => setActiveTab('ops'));
+      tabIdentitiesBtn.addEventListener('click', () => setActiveTab('identities'));
+      tabFtaBtn.addEventListener('click', () => setActiveTab('fta'));
+      clearIdentityBtn.addEventListener('click', () => setActiveIdentity(null));
+
+      toggleRingsBtn.addEventListener('click', () => {
+        state.showRings = !state.showRings;
+        toggleRingsBtn.classList.toggle('opacity-50', !state.showRings);
+        ringsDot.classList.toggle('bg-[#00f3ff]', state.showRings);
+        ringsDot.classList.toggle('bg-slate-600', !state.showRings);
+        rebuildTopStaticLayer();
+      });
+
+      toggleGridBtn.addEventListener('click', () => {
+        state.showGrid = !state.showGrid;
+        toggleGridBtn.classList.toggle('opacity-50', !state.showGrid);
+        gridDot.classList.toggle('bg-slate-200', state.showGrid);
+        gridDot.classList.toggle('shadow-[0_0_6px_#e2e8f0]', state.showGrid);
+        gridDot.classList.toggle('bg-slate-600', !state.showGrid);
+        rebuildTopStaticLayer();
+      });
+
+      toggleZ2Btn.addEventListener('click', () => setZ2Enabled(!state.showZ2));
+
+      function multiplyZ1ByI() {
+        state.z1 = { re: -state.z1.im, im: state.z1.re };
+        syncCoordinateSliders();
+      }
+      mulIBtn.addEventListener('click', multiplyZ1ByI);
+
+      function setUnitMode(mode) {
+        if (state.unitMode === mode) return;
+        state.unitMode = mode;
+        btnRad.className = mode === 'rad'
+          ? 'px-3 py-1 text-xs font-semibold transition-all bg-[#dfff00]/15 text-[#dfff00]'
+          : 'px-3 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200';
+        btnDeg.className = mode === 'deg'
+          ? 'px-3 py-1 text-xs font-semibold transition-all bg-[#dfff00]/15 text-[#dfff00]'
+          : 'px-3 py-1 text-xs font-semibold transition-all text-slate-400 hover:text-slate-200';
+        notableArgEls.forEach((item) => {
+          item.el.textContent = formatAngle(item.th, state.unitMode);
+        });
+        rebuildBottomStaticLayer();
+        updateReadoutsAndDOM();
+      }
+      btnRad.addEventListener('click', () => setUnitMode('rad'));
+      btnDeg.addEventListener('click', () => setUnitMode('deg'));
+
+      function updatePauseStatusUI() {
+        const pStr = Number.isInteger(state.rotationPeriodSec)
+          ? state.rotationPeriodSec.toFixed(1)
+          : state.rotationPeriodSec.toString();
+        if (state.isPaused) {
+          statusDot.classList.remove('cycle-indicator', 'bg-[#dfff00]', 'shadow-[0_0_10px_#dfff00]');
+          statusDot.classList.add('bg-[#ffae00]', 'shadow-[0_0_10px_#ffae00]');
+          statusText.textContent = 'Paused • Drag z₁/z₂ or use h/l to rotate • i key (×i) • Space to orbit';
+          statusText.classList.add('text-amber-300');
+          statusText.classList.remove('text-slate-400');
+        } else {
+          statusDot.classList.add('cycle-indicator', 'bg-[#dfff00]', 'shadow-[0_0_10px_#dfff00]');
+          statusDot.classList.remove('bg-[#ffae00]', 'shadow-[0_0_10px_#ffae00]');
+          statusText.textContent = `Smooth ${pStr}s orbit active • k/j speed • i key (×i) • Space to pause`;
+          statusText.classList.remove('text-amber-300');
+          statusText.classList.add('text-slate-400');
+        }
+      }
+
+      periodInput.addEventListener('input', () => {
+        const parsed = parseFloat(periodInput.value);
+        if (Number.isFinite(parsed) && parsed >= MIN_PERIOD_SEC) {
+          state.rotationPeriodSec = Math.min(MAX_PERIOD_SEC, parsed);
+          if (!state.isPaused) updatePauseStatusUI();
+        }
+      });
+      periodInput.addEventListener('blur', () => {
+        const parsed = parseFloat(periodInput.value);
+        if (!Number.isFinite(parsed) || parsed < MIN_PERIOD_SEC) state.rotationPeriodSec = DEFAULT_PERIOD_SEC;
+        periodInput.value = state.rotationPeriodSec.toString();
+        updatePauseStatusUI();
+      });
+
+      opsNSlider.addEventListener('input', () => {
+        state.powerN = parseInt(opsNSlider.value, 10);
+      });
+
+      z1ReSlider.addEventListener('input', () => { state.z1.re = parseFloat(z1ReSlider.value); syncCoordinateSliders(); });
+      z1ImSlider.addEventListener('input', () => { state.z1.im = parseFloat(z1ImSlider.value); syncCoordinateSliders(); });
+      z2ReSlider.addEventListener('input', () => { state.z2.re = parseFloat(z2ReSlider.value); syncCoordinateSliders(); });
+      z2ImSlider.addEventListener('input', () => { state.z2.im = parseFloat(z2ImSlider.value); syncCoordinateSliders(); });
+      resetZ1Btn.addEventListener('click', () => { state.z1 = { re: 1, im: 1 }; syncCoordinateSliders(); });
+      resetZ2Btn.addEventListener('click', () => { state.z2 = { re: -0.5, im: 1.5 }; syncCoordinateSliders(); });
+
+      ftaRadiusSlider.addEventListener('input', () => {
+        state.ftaAutoContracting = false;
+        state.ftaR = parseFloat(ftaRadiusSlider.value);
+      });
+      ftaAutoContractBtn.addEventListener('click', () => {
+        if (state.ftaR < 0.15) state.ftaR = 2.4;
+        state.ftaAutoContracting = !state.ftaAutoContracting;
+        ftaAutoContractBtn.textContent = state.ftaAutoContracting ? 'Stop Contraction' : 'Auto-Contract R → 0';
+      });
+      ftaCustomDegSlider.addEventListener('input', () => {
+        state.ftaCustomDegree = parseInt(ftaCustomDegSlider.value, 10);
+        setTextCached('ftaCdeg', ftaCustomDegVal, String(state.ftaCustomDegree));
+        refreshFtaPresetsUI();
+      });
+
+      // ==========================================
+      // 10. POINTER SCRUBBING, MAGNETIC SNAP & KEYS
+      // ==========================================
+      function snapComplex(re, im) {
+        // Snap to 0.5 grid if within 0.08 units
+        const snapRe = Math.round(re * 2) * 0.5;
+        const snapIm = Math.round(im * 2) * 0.5;
+        if (Math.hypot(re - snapRe, im - snapIm) < 0.09) {
+          return { re: snapRe, im: snapIm };
+        }
+        // Snap to integer polar ring & pi/4 angle if close
+        const r = Math.hypot(re, im);
+        const nearestR = Math.round(r);
+        if (nearestR >= 1 && Math.abs(r - nearestR) < 0.08) {
+          const th = Math.atan2(im, re);
+          const q = Math.round(th / (Math.PI / 4)) * (Math.PI / 4);
+          if (Math.abs(th - q) < 0.06) {
+            return cFromPolar(nearestR, q);
+          }
+          return cFromPolar(nearestR, th);
+        }
+        return { re, im };
+      }
+
+      function canvasToComplex(e) {
+        const rect = topCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        return {
+          px: x,
+          py: y,
+          re: (x - topMetrics.cx) / topMetrics.scale,
+          im: (topMetrics.cy - y) / topMetrics.scale
+        };
+      }
+
+      function complexToTopPx(z) {
+        return {
+          x: topMetrics.cx + z.re * topMetrics.scale,
+          y: topMetrics.cy - z.im * topMetrics.scale
+        };
+      }
+
+      topCanvas.addEventListener('pointerdown', (e) => {
+        state.isDraggingTop = true;
+        topCanvas.setPointerCapture(e.pointerId);
+        const pt = canvasToComplex(e);
+
+        if (state.activeTab === 'fta') {
+          if (state.ftaPresetId === 'custom') {
+            const roots = getActiveFtaRoots();
+            let bestIdx = -1, bestDist = 28;
+            roots.forEach((rt, idx) => {
+              const p = complexToTopPx(rt);
+              const d = Math.hypot(pt.px - p.x, pt.py - p.y);
+              if (d < bestDist) { bestDist = d; bestIdx = idx; }
+            });
+            if (bestIdx >= 0) {
+              state.dragTarget = 'fta_root';
+              state.dragRootIndex = bestIdx;
+              return;
+            }
+          }
+          // Dragging sets input circle radius R and angle theta
+          state.dragTarget = 'fta_circle';
+          state.ftaR = Math.min(2.6, Math.max(0, Math.hypot(pt.re, pt.im)));
+          ftaRadiusSlider.value = state.ftaR.toFixed(2);
+          state.ftaTheta = normalizeAngle(Math.atan2(pt.im, pt.re));
+          return;
+        }
+
+        // Standard mode: pick z2 if closer and enabled, else z1
+        const p1 = complexToTopPx(state.z1);
+        const p2 = complexToTopPx(state.z2);
+        const d1 = Math.hypot(pt.px - p1.x, pt.py - p1.y);
+        const d2 = Math.hypot(pt.px - p2.x, pt.py - p2.y);
+        if (state.showZ2 && d2 < 32 && d2 < d1) {
+          state.dragTarget = 'z2';
+          const s = snapComplex(pt.re, pt.im);
+          state.z2 = s;
+        } else {
+          state.dragTarget = 'z1';
+          const s = snapComplex(pt.re, pt.im);
+          state.z1 = s;
+        }
+        syncCoordinateSliders();
+      });
+
+      topCanvas.addEventListener('pointermove', (e) => {
+        if (!state.isDraggingTop) return;
+        const pt = canvasToComplex(e);
+
+        if (state.activeTab === 'fta') {
+          if (state.dragTarget === 'fta_root' && state.dragRootIndex >= 0) {
+            state.ftaCustomRoots[state.dragRootIndex] = snapComplex(pt.re, pt.im);
+          } else {
+            state.ftaR = Math.min(2.6, Math.max(0, Math.hypot(pt.re, pt.im)));
+            ftaRadiusSlider.value = state.ftaR.toFixed(2);
+            state.ftaTheta = normalizeAngle(Math.atan2(pt.im, pt.re));
+          }
+          return;
+        }
+
+        const s = snapComplex(pt.re, pt.im);
+        if (state.dragTarget === 'z2' && state.showZ2) {
+          state.z2 = s;
+        } else {
+          state.z1 = s;
+        }
+        syncCoordinateSliders();
+      });
+
+      topCanvas.addEventListener('pointerup', (e) => {
+        if (state.isDraggingTop) {
+          state.isDraggingTop = false;
+          if (topCanvas.hasPointerCapture(e.pointerId)) topCanvas.releasePointerCapture(e.pointerId);
+        }
+      });
+
+      function scrubBottomSpectrumFromEvent(e, isInitialDown = false) {
+        if (state.activeTab === 'fta') return;
+        const rect = bottomCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const clampedX = Math.max(waveMetrics.padLeft, Math.min(waveMetrics.padLeft + waveMetrics.plotW, x));
+        const ratio = (clampedX - waveMetrics.padLeft) / waveMetrics.plotW;
+
+        if (isInitialDown) {
+          const { trackGap, argTop } = getBottomTrackLayout();
+          state.bottomDragTrack = y < argTop - trackGap * 0.5 ? 'mod' : 'arg';
+        }
+
+        if (state.bottomDragTrack === 'mod') {
+          const newR = Math.max(0.05, ratio * 5);
+          const th = cArg(state.z1);
+          state.z1 = cFromPolar(newR, th);
+        } else {
+          const newTh = ratio * TWO_PI;
+          const r = Math.max(0.1, cAbs(state.z1));
+          state.z1 = cFromPolar(r, newTh);
+        }
+        syncCoordinateSliders();
+      }
+
+      bottomCanvas.addEventListener('pointerdown', (e) => {
+        if (state.activeTab === 'fta') return;
+        state.isDraggingBottom = true;
+        bottomCanvas.setPointerCapture(e.pointerId);
+        scrubBottomSpectrumFromEvent(e, true);
+      });
+      bottomCanvas.addEventListener('pointermove', (e) => {
+        if (state.isDraggingBottom) scrubBottomSpectrumFromEvent(e, false);
+      });
+      bottomCanvas.addEventListener('pointerup', (e) => {
+        if (state.isDraggingBottom) {
+          state.isDraggingBottom = false;
+          if (bottomCanvas.hasPointerCapture(e.pointerId)) bottomCanvas.releasePointerCapture(e.pointerId);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        const key = e.key.toLowerCase();
+        if (key === 'k' || key === 'j') {
+          e.preventDefault();
+          const delta = key === 'k' ? -PERIOD_STEP_SEC : PERIOD_STEP_SEC;
+          state.rotationPeriodSec = Math.max(MIN_PERIOD_SEC, Math.min(MAX_PERIOD_SEC,
+            Math.round((state.rotationPeriodSec + delta) * 1e10) / 1e10));
+          periodInput.value = state.rotationPeriodSec.toString();
+          updatePauseStatusUI();
+          return;
+        }
+        if (e.code === 'Space' || e.key === ' ') {
+          if (tag === 'BUTTON') return;
+          e.preventDefault();
+          if (e.repeat) return;
+          state.isPaused = !state.isPaused;
+          updatePauseStatusUI();
+          return;
+        }
+        if (key === 'i') {
+          e.preventDefault();
+          multiplyZ1ByI();
+          return;
+        }
+        if (key === 'h' || key === 'l') {
+          e.preventDefault();
+          const stepRad = (e.shiftKey ? 10 : 2) * (Math.PI / 180);
+          const delta = key === 'h' ? stepRad : -stepRad;
+          if (state.activeTab === 'fta') {
+            state.ftaTheta = normalizeAngle(state.ftaTheta + delta);
+          } else {
+            const r = cAbs(state.z1);
+            const th = cArg(state.z1) + delta;
+            state.z1 = cFromPolar(r, th);
+            syncCoordinateSliders();
+          }
+        }
+      });
+
+      // ==========================================
+      // 11. RESIZE OBSERVER
+      // ==========================================
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const tRect = topCanvasWrapper.getBoundingClientRect();
+        const tw = Math.max(100, tRect.width);
+        const th = Math.max(100, tRect.height);
+        topCanvas.width = Math.round(tw * dpr);
+        topCanvas.height = Math.round(th * dpr);
+        topMetrics.w = tw;
+        topMetrics.h = th;
+        topMetrics.dpr = dpr;
+        topMetrics.cx = tw * 0.5;
+        topMetrics.cy = th * 0.5;
+        topMetrics.scale = Math.max(36, Math.min(tw, th) / 6.2);
+
+        const bRect = bottomCanvasWrapper.getBoundingClientRect();
+        const bw = Math.max(100, bRect.width);
+        const bh = Math.max(100, bRect.height);
+        bottomCanvas.width = Math.round(bw * dpr);
+        bottomCanvas.height = Math.round(bh * dpr);
+        waveMetrics.w = bw;
+        waveMetrics.h = bh;
+        waveMetrics.dpr = dpr;
+        waveMetrics.padLeft = 14;
+        waveMetrics.padRight = 14;
+        waveMetrics.padTop = 8;
+        waveMetrics.padBottom = 18;
+        waveMetrics.plotW = Math.max(40, bw - waveMetrics.padLeft - waveMetrics.padRight);
+        waveMetrics.plotH = Math.max(40, bh - waveMetrics.padTop - waveMetrics.padBottom);
+        waveMetrics.midY = waveMetrics.padTop + waveMetrics.plotH * 0.5;
+        waveMetrics.ampY = waveMetrics.plotH * 0.4;
+
+        ftaOutMetrics.w = bw;
+        ftaOutMetrics.h = bh;
+        ftaOutMetrics.dpr = dpr;
+        ftaOutMetrics.cx = bw * 0.5;
+        ftaOutMetrics.cy = bh * 0.5;
+        ftaOutMetrics.scale = Math.max(16, Math.min(bw, bh) / 10);
+
+        rebuildTopStaticLayer();
+        rebuildBottomStaticLayer();
+      }
+
+      const resizeObserver = new ResizeObserver(() => resizeCanvases());
+      resizeObserver.observe(topCanvasWrapper);
+      resizeObserver.observe(bottomCanvasWrapper);
+
+      // ==========================================
+      // 12. RENDERERS: STANDARD & FTA
+      // ==========================================
+      function drawVector(ctx, fromPx, toPx, color, glowColor, width = 2.6, dashed = false) {
+        ctx.save();
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = glowColor;
+        ctx.lineWidth = width + 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(fromPx.x, fromPx.y);
+        ctx.lineTo(toPx.x, toPx.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(fromPx.x, fromPx.y);
+        ctx.lineTo(toPx.x, toPx.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTopStandard(dt) {
+        const { w, h, dpr, cx, cy, scale } = topMetrics;
+        if (w <= 0 || h <= 0) return;
+
+        const ctx = topCtx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.drawImage(topStaticLayer, 0, 0, w, h);
+
+        const origin = { x: cx, y: cy };
+        const p1 = complexToTopPx(state.z1);
+        const p2 = complexToTopPx(state.z2);
+
+        // Component projections for z1
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p1.x, cy);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 42, 133, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(cx, p1.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Highlight modulus ring of z1
+        const r1Px = cAbs(state.z1) * scale;
+        if (r1Px > 2) {
+          ctx.strokeStyle = 'rgba(223, 255, 0, 0.16)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r1Px, 0, TWO_PI);
+          ctx.stroke();
+        }
+
+        // Operation Geometric Overlays
+        if (state.activeTab === 'ops' || state.showZ2) {
+          const op = state.activeTab === 'ops' ? state.activeOp : 'add';
+          const z1 = state.z1, z2 = state.z2;
+
+          if (op === 'add' && state.showZ2) {
+            const sumPx = complexToTopPx(cAdd(z1, z2));
+            drawVector(ctx, p1, sumPx, 'rgba(184, 77, 255, 0.75)', 'rgba(184, 77, 255, 0.12)', 1.8, true);
+            drawVector(ctx, p2, sumPx, 'rgba(223, 255, 0, 0.65)', 'rgba(223, 255, 0, 0.12)', 1.6, true);
+            drawVector(ctx, origin, sumPx, '#ffae00', 'rgba(255, 174, 0, 0.22)', 2.4, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.amber, sumPx.x - 14, sumPx.y - 14, 28, 28);
+            ctx.restore();
+          } else if ((op === 'sub' || op === 'mid') && state.showZ2) {
+            const diff = cSub(z1, z2);
+            const diffPx = complexToTopPx(diff);
+            // Line connecting z2 and z1
+            drawVector(ctx, p2, p1, '#ffae00', 'rgba(255, 174, 0, 0.2)', 2.0, true);
+            if (op === 'sub') {
+              drawVector(ctx, origin, diffPx, '#ffae00', 'rgba(255, 174, 0, 0.22)', 2.4, false);
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.drawImage(SPRITES.amber, diffPx.x - 14, diffPx.y - 14, 28, 28);
+              ctx.restore();
+            } else {
+              const midPx = complexToTopPx({ re: (z1.re + z2.re) * 0.5, im: (z1.im + z2.im) * 0.5 });
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.drawImage(SPRITES.amber, midPx.x - 14, midPx.y - 14, 28, 28);
+              ctx.restore();
+            }
+          } else if (op === 'mul' && state.showZ2) {
+            const prod = cMul(z1, z2);
+            const prodPx = complexToTopPx(prod);
+            const th1 = cArg(z1), th2 = cArg(z2);
+            // Rotation arc along r1 ring by angle th2
+            ctx.strokeStyle = 'rgba(255, 174, 0, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r1Px, -th1, -(th1 + th2), true);
+            ctx.stroke();
+
+            // Radial scaling line from rotated z1 to product
+            const rotPt = complexToTopPx(cFromPolar(cAbs(z1), th1 + th2));
+            drawVector(ctx, rotPt, prodPx, 'rgba(255, 174, 0, 0.7)', 'rgba(255, 174, 0, 0.15)', 1.8, true);
+            drawVector(ctx, origin, prodPx, '#ffae00', 'rgba(255, 174, 0, 0.24)', 2.6, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.amber, prodPx.x - 15, prodPx.y - 15, 30, 30);
+            ctx.restore();
+          } else if (op === 'div' && state.showZ2) {
+            const quot = cDiv(z1, z2);
+            if (Number.isFinite(quot.re)) {
+              const qPx = complexToTopPx(quot);
+              drawVector(ctx, origin, qPx, '#ffae00', 'rgba(255, 174, 0, 0.24)', 2.6, false);
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.drawImage(SPRITES.amber, qPx.x - 15, qPx.y - 15, 30, 30);
+              ctx.restore();
+            }
+          } else if (op === 'conj') {
+            const conjPx = complexToTopPx(cConj(z1));
+            drawVector(ctx, p1, conjPx, 'rgba(0, 243, 255, 0.65)', 'rgba(0, 243, 255, 0.15)', 1.6, true);
+            drawVector(ctx, origin, conjPx, '#00f3ff', 'rgba(0, 243, 255, 0.2)', 2.4, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.cyan, conjPx.x - 14, conjPx.y - 14, 28, 28);
+            ctx.restore();
+          } else if (op === 'pow') {
+            // Spiral of z^1 .. z^n
+            let prevPx = p1;
+            ctx.save();
+            for (let k = 2; k <= state.powerN; k++) {
+              const pk = cPow(z1, k);
+              const pkPx = complexToTopPx(pk);
+              drawVector(ctx, prevPx, pkPx, 'rgba(255, 174, 0, 0.7)', 'rgba(255, 174, 0, 0.14)', 1.8, false);
+              ctx.fillStyle = k === state.powerN ? '#ffae00' : 'rgba(255, 174, 0, 0.7)';
+              ctx.beginPath();
+              ctx.arc(pkPx.x, pkPx.y, k === state.powerN ? 5 : 3.2, 0, TWO_PI);
+              ctx.fill();
+              prevPx = pkPx;
+            }
+            ctx.restore();
+          } else if (op === 'roots') {
+            const n = state.powerN;
+            const rootR = Math.pow(cAbs(z1), 1 / n);
+            const baseTh = cArg(z1) / n;
+            const pts = [];
+            for (let k = 0; k < n; k++) {
+              pts.push(complexToTopPx(cFromPolar(rootR, baseTh + (k * TWO_PI) / n)));
+            }
+            // Ring of radius r^(1/n)
+            ctx.strokeStyle = 'rgba(255, 174, 0, 0.35)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rootR * scale, 0, TWO_PI);
+            ctx.stroke();
+
+            // Regular n-gon
+            ctx.strokeStyle = '#ffae00';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+            ctx.closePath();
+            ctx.stroke();
+
+            pts.forEach((pt) => {
+              drawVector(ctx, origin, pt, 'rgba(255, 174, 0, 0.5)', 'rgba(255, 174, 0, 0.1)', 1.4, true);
+              ctx.fillStyle = '#ffae00';
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, 4.5, 0, TWO_PI);
+              ctx.fill();
+            });
+          }
+        }
+
+        // Identity visual overlay
+        if (state.activeTab === 'identities' && state.activeIdentityId) {
+          const conjPx = complexToTopPx(cConj(state.z1));
+          if (['mod_sq', 'sum_sq', 're_part', 'im_part'].includes(state.activeIdentityId)) {
+            drawVector(ctx, p1, conjPx, 'rgba(0, 243, 255, 0.7)', 'rgba(0, 243, 255, 0.15)', 1.8, true);
+            drawVector(ctx, origin, conjPx, '#00f3ff', 'rgba(0, 243, 255, 0.2)', 2.2, false);
+          }
+        }
+
+        // Render z2 vector if active
+        if (state.showZ2) {
+          drawVector(ctx, origin, p2, '#b84dff', 'rgba(184, 77, 255, 0.24)', 2.6, false);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(SPRITES.purple, p2.x - 16, p2.y - 16, 32, 32);
+          ctx.restore();
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#b84dff';
+          ctx.fillText('z₂', p2.x + 12, p2.y - 10);
+        }
+
+        // Particles falling from z1
+        state.spawnAccumulator += dt * 50;
+        while (state.spawnAccumulator >= 1) {
+          spawnTopParticle(p1.x, p1.y);
+          state.spawnAccumulator -= 1;
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < POOL_SIZE; i++) {
+          const p = particles[i];
+          if (!p.active) continue;
+          p.life += dt;
+          if (p.life >= p.maxLife) { p.active = false; continue; }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 12 * dt;
+          ctx.globalAlpha = (1 - p.life / p.maxLife) * 0.85;
+          const half = p.size * 0.5;
+          ctx.drawImage(p.isWhite ? SPRITES.sparkWhite : SPRITES.sparkLime, p.x - half, p.y - half, p.size, p.size);
+        }
+        ctx.restore();
+
+        // Luminous primary z1 ray
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(223, 255, 0, 0.22)';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(223, 255, 0, 0.78)';
+        ctx.lineWidth = 3.6;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        ctx.drawImage(SPRITES.lime, p1.x - 18, p1.y - 18, 36, 36);
+        ctx.restore();
+
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#dfff00';
+        ctx.fillText(`z₁ (${formatComplex(state.z1)})`, Math.min(w - 130, Math.max(8, p1.x + 12)), Math.max(18, p1.y - 12));
+      }
+
+      function drawBottomSpectrum() {
+        const { w, h, dpr } = waveMetrics;
+        if (w <= 0 || h <= 0) return;
+
+        const ctx = bottomCtx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.drawImage(bottomStaticLayer, 0, 0, w, h);
+
+        const { padLeft, plotW, trackH, modTop, argTop } = getBottomTrackLayout();
+        const maxMod = 5;
+
+        const r1 = cAbs(state.z1);
+        const th1 = cArg(state.z1);
+        const r2 = cAbs(state.z2);
+        const th2 = cArg(state.z2);
+        const opRes = computeActiveOperationResult();
+        const resZ = opRes.val;
+        const hasRes = Number.isFinite(resZ.re) && Number.isFinite(resZ.im);
+        const rRes = hasRes ? cAbs(resZ) : 0;
+        const thRes = hasRes ? cArg(resZ) : 0;
+
+        function drawTrackBar(topY, barH, ratio, color, glowColor, label, alignTop = false) {
+          const clamped = Math.max(0, Math.min(1, ratio));
+          const x = padLeft + clamped * plotW;
+
+          ctx.fillStyle = glowColor;
+          ctx.fillRect(padLeft, topY + (barH - 6) * 0.5, clamped * plotW, 6);
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(x, topY + 2);
+          ctx.lineTo(x, topY + barH - 2);
+          ctx.stroke();
+
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, topY + barH * 0.5, 4.2, 0, TWO_PI);
+          ctx.fill();
+
+          if (label) {
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.textAlign = clamped > 0.84 ? 'right' : 'left';
+            const lx = clamped > 0.84 ? x - 7 : x + 7;
+            const ly = alignTop ? topY + 11 : topY + barH - 6;
+            ctx.fillText(label, lx, ly);
+          }
+        }
+
+        // Draw Result on both tracks (if z2 is shown or in Ops tab)
+        const showResult = state.showZ2 || state.activeTab === 'ops';
+        if (showResult && hasRes) {
+          const isOverflow = rRes > maxMod;
+          drawTrackBar(modTop, trackH, rRes / maxMod, '#ffae00', 'rgba(255, 174, 0, 0.22)',
+            `res ${rRes.toFixed(2)}${isOverflow ? '→' : ''}`, true);
+
+          if (state.activeTab === 'ops' && state.activeOp === 'roots') {
+            const n = state.powerN;
+            const baseTh = th1 / n;
+            for (let k = 0; k < n; k++) {
+              const rkTh = normalizeAngle(baseTh + (k * TWO_PI) / n);
+              drawTrackBar(argTop, trackH, rkTh / TWO_PI, '#ffae00', 'rgba(255, 174, 0, 0.14)',
+                k === 0 ? `k=0` : '', true);
+            }
+          } else {
+            drawTrackBar(argTop, trackH, thRes / TWO_PI, '#ffae00', 'rgba(255, 174, 0, 0.22)',
+              `res ${formatAngle(thRes, state.unitMode)}`, true);
+          }
+        }
+
+        // Draw z2 if enabled
+        if (state.showZ2) {
+          drawTrackBar(modTop, trackH, r2 / maxMod, '#b84dff', 'rgba(184, 77, 255, 0.22)',
+            `z₂ ${r2.toFixed(2)}`, false);
+          drawTrackBar(argTop, trackH, th2 / TWO_PI, '#b84dff', 'rgba(184, 77, 255, 0.22)',
+            `z₂ ${formatAngle(th2, state.unitMode)}`, false);
+        }
+
+        // Draw z1 (primary lime)
+        drawTrackBar(modTop, trackH, r1 / maxMod, '#dfff00', 'rgba(223, 255, 0, 0.28)',
+          `z₁ ${r1.toFixed(2)}`, true);
+        drawTrackBar(argTop, trackH, th1 / TWO_PI, '#dfff00', 'rgba(223, 255, 0, 0.28)',
+          `z₁ ${formatAngle(th1, state.unitMode)}`, true);
+      }
+
+      // ==========================================
+      // 13. FTA WINDING NUMBER PROOF RENDERERS
+      // ==========================================
+      function drawFtaTopInputPlane() {
+        const { w, h, dpr, cx, cy, scale } = topMetrics;
+        if (w <= 0 || h <= 0) return;
+
+        const ctx = topCtx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.drawImage(topStaticLayer, 0, 0, w, h);
+
+        const R = state.ftaR;
+        const rPx = R * scale;
+
+        // Input circle |z| = R
+        ctx.fillStyle = 'rgba(223, 255, 0, 0.05)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, rPx, 0, TWO_PI);
+        ctx.fill();
+
+        ctx.strokeStyle = '#dfff00';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rPx, 0, TWO_PI);
+        ctx.stroke();
+
+        // Draw polynomial roots
+        const roots = getActiveFtaRoots();
+        let insideCount = 0;
+        roots.forEach((rt, idx) => {
+          const isInside = cAbs(rt) <= R + 1e-4;
+          if (isInside) insideCount++;
+          const p = complexToTopPx(rt);
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(SPRITES.purple, p.x - 14, p.y - 14, 28, 28);
+          ctx.restore();
+
+          ctx.strokeStyle = isInside ? '#dfff00' : '#b84dff';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 6, 0, TWO_PI);
+          ctx.stroke();
+
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#e9d5ff';
+          ctx.fillText(`r${idx + 1}`, p.x + 8, p.y - 8);
+        });
+        setTextCached('ftaIn', ftaRootsInside, String(insideCount));
+
+        // Animated point z = R * e^(i * theta)
+        const z = cFromPolar(R, state.ftaTheta);
+        const zp = complexToTopPx(z);
+        drawVector(ctx, { x: cx, y: cy }, zp, '#dfff00', 'rgba(223, 255, 0, 0.22)', 2.4, false);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(SPRITES.lime, zp.x - 16, zp.y - 16, 32, 32);
+        ctx.restore();
+
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#dfff00';
+        ctx.fillText(`Input z-Plane | R = ${R.toFixed(2)}`, 12, 20);
+      }
+
+      function drawFtaBottomOutputPlane(dt) {
+        const { w, h, dpr, cx, cy, scale } = ftaOutMetrics;
+        if (w <= 0 || h <= 0) return;
+
+        const ctx = bottomCtx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.drawImage(bottomStaticLayer, 0, 0, w, h);
+
+        const preset = getActiveFtaPreset();
+        const R = state.ftaR;
+        const steps = 240;
+        const pts = new Array(steps + 1);
+
+        let minOriginDist = Infinity;
+        let maxMag = 1;
+        for (let i = 0; i <= steps; i++) {
+          const th = (i / steps) * TWO_PI;
+          const pz = preset.evalP(cFromPolar(R, th));
+          pts[i] = pz;
+          const d = cAbs(pz);
+          if (d < minOriginDist) minOriginDist = d;
+          if (d > maxMag) maxMag = d;
+        }
+
+        // Adaptive scale so the loop fits comfortably without jumping wildly
+        const targetScale = Math.min(48, Math.max(10, (Math.min(w, h) * 0.4) / Math.max(1.2, Math.min(maxMag, 12))));
+        ftaOutMetrics.scale += (targetScale - ftaOutMetrics.scale) * 0.15;
+        const s = ftaOutMetrics.scale;
+
+        // Compute Winding Number W by integrating angle steps around (0,0)
+        let totalAngle = 0;
+        for (let i = 0; i < steps; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          if (cAbs(a) > 1e-6 && cAbs(b) > 1e-6) {
+            let dAng = Math.atan2(b.im, b.re) - Math.atan2(a.im, a.re);
+            if (dAng > Math.PI) dAng -= TWO_PI;
+            if (dAng < -Math.PI) dAng += TWO_PI;
+            totalAngle += dAng;
+          }
+        }
+        const winding = minOriginDist < 0.03 ? state.ftaPrevWinding : Math.round(totalAngle / TWO_PI);
+        if (winding !== state.ftaPrevWinding) {
+          state.ftaOriginFlash = 1.0;
+          state.ftaPrevWinding = winding;
+        }
+        if (state.ftaOriginFlash > 0) {
+          state.ftaOriginFlash = Math.max(0, state.ftaOriginFlash - dt * 2.2);
+        }
+
+        setTextCached('ftaR', ftaRadiusReadout, `R = ${R.toFixed(2)}`);
+        setTextCached('ftaW', ftaWindingBig, `${winding} ${Math.abs(winding) === 1 ? 'turn' : 'turns'}`);
+        setTextCached('ftaNA', ftaNetAngle, `Δarg(P) = ${(totalAngle / Math.PI).toFixed(2)}π`);
+        setTextCached('ftaOD', ftaOriginDist, `min |P(z)| = ${minOriginDist.toFixed(3)}`);
+
+        // Flash origin if loop crosses (0,0)
+        if (state.ftaOriginFlash > 0 || minOriginDist < 0.08) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = Math.max(state.ftaOriginFlash, minOriginDist < 0.08 ? 0.9 : 0);
+          ctx.drawImage(SPRITES.amber, cx - 28, cy - 28, 56, 56);
+          ctx.restore();
+        }
+
+        // Draw P(z) closed loop
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.2)';
+        ctx.lineWidth = 7;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const px = cx + pts[i].re * s;
+          const py = cy - pts[i].im * s;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#00f3ff';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw Leash Vector from (0,0) to P(R*e^{i*theta})
+        const curPz = preset.evalP(cFromPolar(R, state.ftaTheta));
+        const curPx = { x: cx + curPz.re * s, y: cy - curPz.im * s };
+        drawVector(ctx, { x: cx, y: cy }, curPx, '#ffae00', 'rgba(255, 174, 0, 0.25)', 2.4, false);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(SPRITES.amber, curPx.x - 16, curPx.y - 16, 32, 32);
+        ctx.restore();
+
+        // Winding badge on canvas
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#00f3ff';
+        ctx.textAlign = 'left';
+        ctx.fillText(`W = ${winding}`, 12, 36);
+      }
+
+      // ===========Spectrum(========================
+      // 14. MAIN ANIMATION LOOP
+      // ==========================================
+      function loop(now) {
+        if (!state.lastTimestamp) state.lastTimestamp = now;
+        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTimestamp) / 1000));
+        state.lastTimestamp = now;
+
+        if (!state.isPaused && state.rotationPeriodSec > 0) {
+          const omega = TWO_PI / state.rotationPeriodSec;
+          if (state.activeTab === 'fta') {
+            state.ftaTheta = normalizeAngle(state.ftaTheta + omega * dt);
+          } else {
+            const r = cAbs(state.z1);
+            const th = cArg(state.z1) + omega * dt;
+            state.z1 = cFromPolar(r, th);
+            syncCoordinateSliders();
+          }
+        }
+
+        if (state.activeTab === 'fta') {
+          if (state.ftaAutoContracting) {
+            state.ftaR = Math.max(0, state.ftaR - dt * 0.45);
+            ftaRadiusSlider.value = state.ftaR.toFixed(2);
+            if (state.ftaR <= 0) {
+              state.ftaAutoContracting = false;
+              ftaAutoContractBtn.textContent = 'Auto-Contract R → 0';
+            }
+          }
+          drawFtaTopInputPlane();
+          drawFtaBottomOutputPlane(dt);
+        } else {
+          drawTopStandard(dt);
+          drawBottomSpectrum();
+        }
+
+        updateReadoutsAndDOM();
+        requestAnimationFrame(loop);
+      }
+
+      // ==========================================
+      // 15. BOOTSTRAP
+      // ==========================================
+      window.addEventListener('load', () => {
+        buildFormsTable();
+        buildNotableComplexTable();
+        buildOperationsUI();
+        buildIdentitiesUI();
+        buildFtaPresetsUI();
+        setZ2Enabled(false);
+        syncCoordinateSliders();
+        resizeCanvases();
+        updateReadoutsAndDOM();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -901,7 +901,7 @@
           tdName.textContent = fn.name;
 
           const tdId = document.createElement('td');
-          tdId.className = 'py-2 px-2.5 text-slate-400 text-xs';
+          tdId.className = 'py-2 px-2.5 text-slate-400';
           tdId.textContent = fn.identity;
 
           const tdExact = document.createElement('td');
@@ -959,8 +959,8 @@
 
           const tdNote = document.createElement('td');
           tdNote.className = item.intersect
-            ? 'py-2 px-3 text-right text-[#dfff00] font-semibold text-xs'
-            : 'py-2 px-3 text-right text-slate-400 text-xs';
+            ? 'py-2 px-3 text-right text-[#dfff00] font-semibold'
+            : 'py-2 px-3 text-right text-slate-400';
           tdNote.textContent = item.note;
 
           tr.appendChild(tdAngle);
