@@ -104,7 +104,7 @@
       <div class="flex items-center gap-2">
         <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-[#ffae00] shadow-[0_0_10px_#ffae00]"></span>
         <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
-          Complex <span class="neon-text-lime">Plane</span>, <span class="neon-text-cyan">Polar</span> &amp; <span class="neon-text-purple">FTA</span> Lab
+          Complex Numbers Lab
         </h1>
       </div>
       <p id="statusText" class="text-xs text-amber-300 mt-0.5">
@@ -132,15 +132,6 @@
         />
         <span class="font-mono-tech text-[11px] text-slate-500">s</span>
       </label>
-
-      <button
-        id="mulIBtn"
-        type="button"
-        title="Multiply z₁ by i (90° counter-clockwise rotation) — shortcut: i"
-        class="px-2.5 py-1 text-xs font-mono-tech font-semibold border border-[#dfff00]/40 bg-[#dfff00]/10 text-[#dfff00] hover:bg-[#dfff00]/20 transition"
-      >
-        &times; i
-      </button>
 
       <button
         id="toggleRingsBtn"
@@ -185,25 +176,25 @@
   <section aria-label="Live Readout Banner" class="w-full grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)_minmax(0,1.25fr)] bg-[#080b14] border-b border-slate-800/80 divide-x divide-y sm:divide-y-0 divide-slate-800/80 shrink-0">
     <div class="bg-[#080b14] py-2.5 px-3 sm:px-4">
       <div class="text-[11px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">Rectangular</div>
-      <div id="readoutFormRect" class="font-mono-tech text-sm sm:text-base lg:text-lg font-bold text-white mt-0.5 whitespace-nowrap">1.00 + 1.00i</div>
+      <div id="readoutFormRect" class="font-mono-tech text-base font-bold text-white mt-0.5 whitespace-nowrap">1.00 + 1.00i</div>
       <div class="font-mono-tech text-[11px] sm:text-xs text-slate-500 mt-0.5">a + bi</div>
     </div>
 
     <div class="bg-[#080b14] py-2.5 px-3 sm:px-4">
       <div class="text-[11px] sm:text-xs uppercase tracking-wider text-cyan-300/80 font-semibold">Polar (Trig)</div>
-      <div id="readoutFormTrig" class="font-mono-tech text-sm sm:text-base lg:text-lg font-bold neon-text-cyan mt-0.5 whitespace-nowrap">1.41(cos π/4 + i sin π/4)</div>
+      <div id="readoutFormTrig" class="font-mono-tech text-base font-bold neon-text-cyan mt-0.5 whitespace-nowrap">1.41(cos π/4 + i sin π/4)</div>
       <div class="font-mono-tech text-[11px] sm:text-xs text-slate-500 mt-0.5">r(cos θ + i sin θ)</div>
     </div>
 
     <div class="bg-[#080b14] py-2.5 px-3 sm:px-4">
       <div class="text-[11px] sm:text-xs uppercase tracking-wider text-[#dfff00]/80 font-semibold">Polar (Compact)</div>
-      <div id="readoutFormCompact" class="font-mono-tech text-sm sm:text-base lg:text-lg font-bold neon-text-lime mt-0.5 whitespace-nowrap">1.414 ∠ π/4</div>
+      <div id="readoutFormCompact" class="font-mono-tech text-base font-bold neon-text-lime mt-0.5 whitespace-nowrap">1.414 ∠ π/4</div>
       <div class="font-mono-tech text-[11px] sm:text-xs text-slate-500 mt-0.5">r ∠ θ</div>
     </div>
 
     <div class="bg-[#080b14] py-2.5 px-3 sm:px-4">
       <div class="text-[11px] sm:text-xs uppercase tracking-wider text-amber-300/80 font-semibold">Exponential (Euler)</div>
-      <div id="readoutFormEuler" class="font-mono-tech text-sm sm:text-base lg:text-lg font-bold neon-text-amber mt-0.5 whitespace-nowrap">1.414 · e^(π/4·i)</div>
+      <div id="readoutFormEuler" class="font-mono-tech text-base font-bold neon-text-amber mt-0.5 whitespace-nowrap">1.414 · e^(π/4·i)</div>
       <div class="font-mono-tech text-[11px] sm:text-xs text-slate-500 mt-0.5">r · e^(iθ)</div>
     </div>
   </section>
@@ -254,14 +245,6 @@
             FTA: Winding Proof
           </button>
         </div>
-
-        <button
-          id="clearIdentityBtn"
-          type="button"
-          class="hidden px-2 py-0.5 text-[11px] font-mono-tech text-purple-200 bg-purple-950/50 border border-purple-500/40 hover:bg-purple-900/50 transition shrink-0"
-        >
-          Clear Overlay &times;
-        </button>
       </div>
 
       <!-- TAB 1: PROPERTIES & NOTABLE COMPLEX NUMBERS -->
@@ -316,80 +299,93 @@
 
       <!-- TAB 2: OPERATIONS LAB -->
       <div id="viewOps" class="hidden flex-1 overflow-y-auto flex flex-col divide-y divide-slate-800/80 bg-[#080b14]">
-        <!-- Operation Selector Grid -->
+        <!-- Operation Selector Grid + n Parameter -->
         <div class="p-3 bg-[#0a0e19] flex flex-col gap-2">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Select Geometric Operation</div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Select Geometric Operation</span>
+            <div id="opsNControl" class="hidden flex items-center gap-2">
+              <span class="text-xs font-mono-tech text-amber-300">n = <span id="opsNVal">3</span></span>
+              <input id="opsNSlider" type="range" min="1" max="8" step="1" value="3" class="w-24 accent-[#ffae00] cursor-pointer" />
+            </div>
+          </div>
           <div id="opButtonsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             <!-- Populated by JS -->
           </div>
         </div>
 
-        <!-- Dynamic Parameter Strip (n slider for Powers/Roots, or z₂ toggle & info) -->
-        <div id="opsParamStrip" class="px-3 py-2.5 bg-[#0b101d] flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3 text-xs font-mono-tech">
-            <span class="text-[#dfff00]">z₁ = <span id="opsZ1Label">1 + 1i</span></span>
-            <button
-              id="toggleZ2Btn"
-              type="button"
-              title="Toggle second draggable complex number z₂"
-              class="px-2 py-0.5 text-xs font-medium border border-purple-500/40 bg-purple-950/30 text-purple-200 hover:bg-purple-900/40 transition flex items-center gap-1.5"
-            >
-              <span id="z2Dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
-              <span>z₂</span>
-            </button>
-            <span id="opsZ2Wrap" class="hidden text-[#b84dff]">z₂ = <span id="opsZ2Label">-0.5 + 1.5i</span></span>
-          </div>
-          <div id="opsNControl" class="hidden flex items-center gap-2">
-            <span class="text-xs font-mono-tech text-amber-300">n = <span id="opsNVal">3</span></span>
-            <input id="opsNSlider" type="range" min="1" max="8" step="1" value="3" class="w-24 accent-[#ffae00] cursor-pointer" />
-          </div>
-        </div>
-
-        <!-- Geometric & Algebraic Breakdown -->
+        <!-- Operands + Result + Geometric & Algebraic Breakdown -->
         <div class="p-3 flex flex-col gap-3">
-          <div class="bg-[#0b0f19] border border-slate-800 p-3 flex flex-col gap-1.5">
-            <div class="flex items-center justify-between">
-              <span id="opsBreakTitle" class="text-xs font-bold uppercase tracking-wider text-[#ffae00]">Addition: Tip-to-Tail &amp; Parallelogram</span>
-              <span id="opsBreakResult" class="font-mono-tech text-sm font-bold text-white">0.50 + 2.50i</span>
+          <!-- Co-located z₁ and z₂ Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- z₁ Card -->
+            <div class="bg-[#0b0f19] border border-slate-800 border-l-2 border-l-[#dfff00] p-2.5 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs font-mono-tech">
+                <span class="flex items-center gap-1.5 text-[#dfff00] font-semibold">
+                  <span class="w-2 h-2 rounded-full bg-[#dfff00] shrink-0"></span>
+                  <span>z₁ = <span id="opsZ1Label">1 + 1i</span></span>
+                </span>
+                <button id="resetZ1Btn" type="button" class="text-[10px] px-1.5 py-0.5 bg-slate-900 border border-slate-700 text-slate-300 hover:text-white shrink-0">Reset</button>
+              </div>
+              <label class="flex items-center justify-between gap-2 text-[11px] font-mono-tech text-cyan-300">
+                <span>Re: <span id="z1ReRead">1.00</span></span>
+                <input id="z1ReSlider" type="range" min="-3" max="3" step="0.05" value="1" class="w-28 accent-[#00f3ff] cursor-pointer" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-[11px] font-mono-tech text-pink-400">
+                <span>Im: <span id="z1ImRead">1.00</span></span>
+                <input id="z1ImSlider" type="range" min="-3" max="3" step="0.05" value="1" class="w-28 accent-[#ff2a85] cursor-pointer" />
+              </label>
             </div>
+
+            <!-- z₂ Card -->
+            <div id="opsZ2Card" class="bg-[#0b0f19] border border-slate-800 border-l-2 border-l-[#b84dff] p-2.5 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs font-mono-tech">
+                <div class="flex items-center gap-1.5">
+                  <button
+                    id="toggleZ2Btn"
+                    type="button"
+                    title="Toggle second draggable complex number z₂"
+                    class="px-1.5 py-0.5 text-xs font-medium border border-purple-500/40 bg-purple-950/30 text-purple-200 hover:bg-purple-900/40 transition flex items-center gap-1.5 shrink-0"
+                  >
+                    <span id="z2Dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                    <span>z₂</span>
+                  </button>
+                  <span id="opsZ2Wrap" class="hidden text-[#b84dff] font-semibold">= <span id="opsZ2Label">-0.5 + 1.5i</span></span>
+                </div>
+                <button id="resetZ2Btn" type="button" class="text-[10px] px-1.5 py-0.5 bg-slate-900 border border-slate-700 text-slate-300 hover:text-white shrink-0">Reset</button>
+              </div>
+              <div id="opsZ2Sliders" class="flex flex-col gap-1.5 transition-opacity">
+                <label class="flex items-center justify-between gap-2 text-[11px] font-mono-tech text-cyan-300">
+                  <span>Re: <span id="z2ReRead">-0.50</span></span>
+                  <input id="z2ReSlider" type="range" min="-3" max="3" step="0.05" value="-0.5" class="w-28 accent-[#00f3ff] cursor-pointer" />
+                </label>
+                <label class="flex items-center justify-between gap-2 text-[11px] font-mono-tech text-pink-400">
+                  <span>Im: <span id="z2ImRead">1.50</span></span>
+                  <input id="z2ImSlider" type="range" min="-3" max="3" step="0.05" value="1.5" class="w-28 accent-[#ff2a85] cursor-pointer" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full-Width Result Block (matches #dc2626 result vector on chart) -->
+          <div class="bg-[#0b0f19] border border-slate-800 border-l-2 border-l-[#dc2626] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3 font-mono-tech">
+              <span class="flex items-center gap-1.5 text-xs font-semibold text-[#ef4444]">
+                <span class="w-2 h-2 bg-[#dc2626] inline-block shrink-0"></span>
+                <span id="opsResultTitle">Result (z₁ + z₂)</span>
+              </span>
+              <span id="opsBreakResult" class="text-base font-bold text-[#ef4444]">0.50 + 2.50i</span>
+            </div>
+            <div id="opsResultSub" class="font-mono-tech text-xs text-slate-400">r = 2.55, θ = 1.37 rad</div>
+          </div>
+
+          <!-- Geometric & Algebraic Explanation Box -->
+          <div class="bg-[#0b0f19] border border-slate-800 p-3 flex flex-col gap-1.5">
+            <span id="opsBreakTitle" class="text-xs font-bold uppercase tracking-wider text-[#ffae00]">Addition: Tip-to-Tail &amp; Parallelogram</span>
             <p id="opsBreakDesc" class="text-xs text-slate-300 leading-relaxed">
               Adding complex numbers translates z₁ by vector z₂, forming the diagonal of the parallelogram.
             </p>
             <div id="opsBreakMath" class="mt-1 pt-2 border-t border-slate-800/80 font-mono-tech text-xs text-cyan-200/90 space-y-1">
               <!-- Live step-by-step math -->
-            </div>
-          </div>
-
-          <!-- Quick Coordinate Fine-Tuning -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div class="bg-[#0b0f19] border border-slate-800 p-2.5 flex flex-col gap-1.5">
-              <div class="flex items-center justify-between text-xs font-mono-tech">
-                <span class="text-[#dfff00] font-semibold">z₁ Coordinates</span>
-                <button id="resetZ1Btn" type="button" class="text-[10px] px-1.5 py-0.5 bg-slate-900 border border-slate-700 text-slate-300 hover:text-white">Reset (1+i)</button>
-              </div>
-              <label class="flex items-center justify-between text-[11px] font-mono-tech text-cyan-300">
-                <span>Re(z₁): <span id="z1ReRead">1.00</span></span>
-                <input id="z1ReSlider" type="range" min="-3" max="3" step="0.05" value="1" class="w-28 accent-[#00f3ff] cursor-pointer" />
-              </label>
-              <label class="flex items-center justify-between text-[11px] font-mono-tech text-pink-400">
-                <span>Im(z₁): <span id="z1ImRead">1.00</span></span>
-                <input id="z1ImSlider" type="range" min="-3" max="3" step="0.05" value="1" class="w-28 accent-[#ff2a85] cursor-pointer" />
-              </label>
-            </div>
-
-            <div class="bg-[#0b0f19] border border-slate-800 p-2.5 flex flex-col gap-1.5">
-              <div class="flex items-center justify-between text-xs font-mono-tech">
-                <span class="text-[#b84dff] font-semibold">z₂ Coordinates</span>
-                <button id="resetZ2Btn" type="button" class="text-[10px] px-1.5 py-0.5 bg-slate-900 border border-slate-700 text-slate-300 hover:text-white">Reset (-0.5+1.5i)</button>
-              </div>
-              <label class="flex items-center justify-between text-[11px] font-mono-tech text-cyan-300">
-                <span>Re(z₂): <span id="z2ReRead">-0.50</span></span>
-                <input id="z2ReSlider" type="range" min="-3" max="3" step="0.05" value="-0.5" class="w-28 accent-[#00f3ff] cursor-pointer" />
-              </label>
-              <label class="flex items-center justify-between text-[11px] font-mono-tech text-pink-400">
-                <span>Im(z₂): <span id="z2ImRead">1.50</span></span>
-                <input id="z2ImSlider" type="range" min="-3" max="3" step="0.05" value="1.5" class="w-28 accent-[#ff2a85] cursor-pointer" />
-              </label>
             </div>
           </div>
         </div>
@@ -492,16 +488,24 @@
 
       <!-- TOP CANVAS: Concentric Rings Complex Plane OR FTA Input z-Plane -->
       <div id="topCanvasContainer" class="flex-[1.35] min-h-[320px] lg:min-h-0 flex flex-col relative">
+        <button
+          id="mulIBtn"
+          type="button"
+          title="Multiply z₁ by i (90° counter-clockwise rotation) — shortcut: i"
+          class="absolute bottom-3 left-3 z-10 px-2.5 py-1 text-xs font-mono-tech font-semibold border border-[#dfff00]/40 bg-[#06080f]/85 text-[#dfff00] hover:bg-[#dfff00]/20 transition"
+        >
+          &times; i
+        </button>
         <div id="topLegendStandard" class="absolute top-3 right-3 z-10 pointer-events-none hidden sm:flex items-center gap-3 text-[11px] font-mono-tech bg-[#06080f]/85 px-2.5 py-1 border border-slate-800">
           <span class="text-[#dfff00]">■ z₁</span>
           <span id="legendZ2" class="text-[#b84dff]">■ z₂</span>
-          <span id="legendResult" class="text-[#ffae00]">■ result</span>
+          <span id="legendResult" class="text-[#dc2626]">■ result</span>
         </div>
         <div id="topLegendFta" class="hidden absolute top-3 right-3 z-10 pointer-events-none flex items-center gap-3 text-[11px] font-mono-tech bg-[#06080f]/85 px-2.5 py-1 border border-slate-800">
           <span class="text-[#dfff00]">■ |z| = R</span>
           <span class="text-[#b84dff]">● roots</span>
         </div>
-        <div id="canvasOverlayBadge" class="hidden absolute bottom-3 left-3 right-3 sm:right-auto z-10 pointer-events-none bg-[#06080f]/90 border border-purple-500/40 px-2.5 py-1.5 text-xs font-mono-tech text-slate-200">
+        <div id="canvasOverlayBadge" class="hidden absolute bottom-3 left-[54px] right-3 sm:right-auto z-10 pointer-events-none bg-[#06080f]/90 border border-purple-500/40 px-2.5 py-1.5 text-xs font-mono-tech text-slate-200">
           <span class="text-[#b84dff] font-bold">PROOF:</span> <span id="canvasOverlayText"></span>
         </div>
         <div id="topCanvasWrapper" class="canvas-container">
@@ -509,8 +513,8 @@
         </div>
       </div>
 
-      <!-- BOTTOM CANVAS: Real/Imaginary Wave Decomposition OR FTA Output P(z)-Plane -->
-      <div id="bottomCanvasContainer" class="flex-1 min-h-[240px] lg:min-h-0 flex flex-col relative">
+      <!-- BOTTOM CANVAS: Modulus/Argument Polar Spectrum Scrubbers OR FTA Output P(z)-Plane -->
+      <div id="bottomCanvasContainer" class="h-[216px] shrink-0 flex flex-col relative">
         <div id="bottomLegendFta" class="hidden absolute top-3 right-3 z-10 pointer-events-none flex items-center gap-3 text-[11px] font-mono-tech bg-[#06080f]/85 px-2.5 py-1 border border-slate-800">
           <span class="text-[#00f3ff]">■ P(z) loop</span>
           <span class="text-[#ffae00]">■ leash</span>
@@ -607,7 +611,7 @@
         if (Math.abs(deg - nearest) < 0.6 && exactLabels[((nearest % 360) + 360) % 360]) {
           return exactLabels[((nearest % 360) + 360) % 360];
         }
-        return `${norm.toFixed(3)} rad`;
+        return norm.toFixed(3);
       }
 
       // ==========================================
@@ -766,6 +770,40 @@
         }
       ];
 
+      function evalPolyCoeffs(coeffs, z) {
+        let acc = { re: coeffs[0], im: 0 };
+        for (let i = 1; i < coeffs.length; i++) {
+          acc = cAdd(cMul(acc, z), { re: coeffs[i], im: 0 });
+        }
+        return acc;
+      }
+
+      function findPolyRoots(coeffs) {
+        const n = coeffs.length - 1;
+        const monic = coeffs.map((c) => c / coeffs[0]);
+        const roots = [];
+        for (let k = 0; k < n; k++) {
+          const angle = (2 * Math.PI * k) / n + 0.37;
+          const rad = 0.85 + 0.15 * k;
+          roots.push({ re: rad * Math.cos(angle), im: rad * Math.sin(angle) });
+        }
+        for (let iter = 0; iter < 80; iter++) {
+          let maxShift = 0;
+          for (let i = 0; i < n; i++) {
+            let prod = { re: 1, im: 0 };
+            for (let j = 0; j < n; j++) {
+              if (i !== j) prod = cMul(prod, cSub(roots[i], roots[j]));
+            }
+            const pz = evalPolyCoeffs(monic, roots[i]);
+            const delta = cDiv(pz, prod);
+            roots[i] = cSub(roots[i], delta);
+            maxShift = Math.max(maxShift, cAbs(delta));
+          }
+          if (maxShift < 1e-11) break;
+        }
+        return roots;
+      }
+
       const FTA_PRESETS = [
         {
           id: 'z2_plus_1',
@@ -819,6 +857,30 @@
             const twoZ = { re: 2 * z.re, im: 2 * z.im };
             return cAdd(cSub(z3, twoZ), { re: 2, im: 0 });
           }
+        },
+        {
+          id: 'cubic_default',
+          label: 'z³ − 1.2z + 0.8',
+          formula: 'z³ − 1.2z + 0.8',
+          degree: 3,
+          roots: findPolyRoots([1, 0, -1.2, 0.8]),
+          evalP: (z) => evalPolyCoeffs([1, 0, -1.2, 0.8], z)
+        },
+        {
+          id: 'cubic_asym',
+          label: 'z³ − 1.5z² + 0.5z + 1.2',
+          formula: 'z³ − 1.5z² + 0.5z + 1.2',
+          degree: 3,
+          roots: findPolyRoots([1, -1.5, 0.5, 1.2]),
+          evalP: (z) => evalPolyCoeffs([1, -1.5, 0.5, 1.2], z)
+        },
+        {
+          id: 'quartic',
+          label: 'z⁴ + 2z² + 2',
+          formula: 'z⁴ + 2z² + 2',
+          degree: 4,
+          roots: findPolyRoots([1, 0, 2, 0, 2]),
+          evalP: (z) => evalPolyCoeffs([1, 0, 2, 0, 2], z)
         },
         {
           id: 'custom',
@@ -880,7 +942,6 @@
       const tabOpsBtn = document.getElementById('tabOpsBtn');
       const tabIdentitiesBtn = document.getElementById('tabIdentitiesBtn');
       const tabFtaBtn = document.getElementById('tabFtaBtn');
-      const clearIdentityBtn = document.getElementById('clearIdentityBtn');
 
       const viewForms = document.getElementById('viewForms');
       const viewOps = document.getElementById('viewOps');
@@ -893,11 +954,14 @@
       const opsZ1Label = document.getElementById('opsZ1Label');
       const opsZ2Wrap = document.getElementById('opsZ2Wrap');
       const opsZ2Label = document.getElementById('opsZ2Label');
+      const opsZ2Sliders = document.getElementById('opsZ2Sliders');
       const opsNControl = document.getElementById('opsNControl');
       const opsNVal = document.getElementById('opsNVal');
       const opsNSlider = document.getElementById('opsNSlider');
+      const opsResultTitle = document.getElementById('opsResultTitle');
       const opsBreakTitle = document.getElementById('opsBreakTitle');
       const opsBreakResult = document.getElementById('opsBreakResult');
+      const opsResultSub = document.getElementById('opsResultSub');
       const opsBreakDesc = document.getElementById('opsBreakDesc');
       const opsBreakMath = document.getElementById('opsBreakMath');
 
@@ -929,6 +993,7 @@
 
       const topLegendStandard = document.getElementById('topLegendStandard');
       const topLegendFta = document.getElementById('topLegendFta');
+      const bottomCanvasContainer = document.getElementById('bottomCanvasContainer');
       const bottomLegendFta = document.getElementById('bottomLegendFta');
       const legendZ2 = document.getElementById('legendZ2');
       const legendResult = document.getElementById('legendResult');
@@ -960,6 +1025,7 @@
         magenta: createGlowSprite(48, 'rgba(255,255,255,1)', 'rgba(255,42,133,0.85)', 'rgba(255,42,133,0.15)'),
         purple: createGlowSprite(56, 'rgba(255,255,255,1)', 'rgba(184,77,255,0.9)', 'rgba(184,77,255,0.2)'),
         amber: createGlowSprite(56, 'rgba(255,255,255,1)', 'rgba(255,174,0,0.9)', 'rgba(255,174,0,0.18)'),
+        result: createGlowSprite(56, 'rgba(255,160,160,0.95)', 'rgba(220,38,38,0.88)', 'rgba(220,38,38,0.18)'),
         sparkLime: createGlowSprite(24, 'rgba(255,255,240,1)', 'rgba(223,255,0,0.8)', 'rgba(223,255,0,0.1)'),
         sparkWhite: createGlowSprite(24, 'rgba(255,255,255,1)', 'rgba(210,255,180,0.8)', 'rgba(223,255,0,0.1)')
       };
@@ -973,15 +1039,31 @@
       const bottomStaticCtx = bottomStaticLayer.getContext('2d', { alpha: false });
 
       const topMetrics = { w: 0, h: 0, dpr: 1, cx: 0, cy: 0, scale: 60 }; // pixels per 1 unit
-      const waveMetrics = { w: 0, h: 0, dpr: 1, padLeft: 14, padRight: 14, padTop: 8, padBottom: 18, plotW: 100, plotH: 100, midY: 50, ampY: 40 };
+      const waveMetrics = { w: 0, h: 0, dpr: 1, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0, plotW: 100, plotH: 100, midY: 50, ampY: 40 };
 
       function getBottomTrackLayout() {
-        const { padLeft, padTop, plotW, plotH } = waveMetrics;
-        const trackGap = 20;
-        const trackH = Math.max(24, (plotH - trackGap) * 0.5);
-        const modTop = padTop;
-        const argTop = modTop + trackH + trackGap;
-        return { padLeft, plotW, trackGap, trackH, modTop, argTop };
+        const { w, h } = waveMetrics;
+        const sectionH = h * 0.5;
+        const headerH = 0;
+        const rulerH = 16;
+        const trackH = Math.max(28, sectionH);
+        const modSectionTop = 0;
+        const modTop = 0;
+        const argSectionTop = sectionH;
+        const argTop = sectionH;
+        return {
+          padLeft: 0,
+          plotW: w,
+          trackGap: 0,
+          sectionH,
+          headerH,
+          rulerH,
+          trackH,
+          modSectionTop,
+          modTop,
+          argSectionTop,
+          argTop
+        };
       }
       const ftaOutMetrics = { w: 0, h: 0, dpr: 1, cx: 0, cy: 0, scale: 40 };
 
@@ -1153,47 +1235,79 @@
           return;
         }
 
-        // Standard Mode: Modulus |z| & Argument arg(z) Polar Spectrum Tracks
-        const { padLeft, plotW, trackH, modTop, argTop } = getBottomTrackLayout();
-        const modMidY = modTop + trackH * 0.5;
-        const argMidY = argTop + trackH * 0.5;
+        // Standard Mode: Modulus |z| & Argument arg(z) Polar Spectrum Tracks (minimal, overlayed labels, interior ticks)
+        const {
+          padLeft,
+          plotW,
+          rulerH,
+          trackH,
+          modTop,
+          argSectionTop,
+          argTop
+        } = getBottomTrackLayout();
+        const argTrackH = Math.max(28, h - argTop);
+        const activeModH = Math.max(12, trackH - rulerH);
+        const activeArgH = Math.max(12, argTrackH - rulerH);
+        const modMidY = modTop + activeModH * 0.5;
+        const argMidY = argTop + activeArgH * 0.5;
 
-        // Track backgrounds
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        // Flush track backgrounds
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
         ctx.fillRect(padLeft, modTop, plotW, trackH);
-        ctx.fillRect(padLeft, argTop, plotW, trackH);
+        ctx.fillRect(padLeft, argTop, plotW, argTrackH);
 
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        // Crisp 1px divider between tracks
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.9)';
         ctx.lineWidth = 1;
-        ctx.strokeRect(padLeft + 0.5, modTop + 0.5, plotW - 1, trackH - 1);
-        ctx.strokeRect(padLeft + 0.5, argTop + 0.5, plotW - 1, trackH - 1);
+        ctx.beginPath();
+        ctx.moveTo(0, argSectionTop + 0.5);
+        ctx.lineTo(w, argSectionTop + 0.5);
+        ctx.stroke();
 
-        // Track Headers (overlaid in top-right corner of each bar)
+        // Discreet overlayed track labels inside the scrubber bars
         ctx.font = '600 10px "JetBrains Mono", monospace';
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#00f3ff';
-        ctx.fillText('MODULUS |z|  (Scaling)', padLeft + plotW - 10, modTop + 18);
-        ctx.fillStyle = '#ffae00';
-        ctx.fillText('ARGUMENT arg(z)  (Rotation)', padLeft + plotW - 10, argTop + 18);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.55)';
+        ctx.fillText('|z|', 8, modTop + 13);
+        ctx.fillStyle = 'rgba(255, 174, 0, 0.55)';
+        ctx.fillText('arg(z)', 8, argTop + 13);
 
-        // Modulus Track Ticks (0 to 5)
+        // Interior ruler baseline for each track
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(padLeft, modTop + activeModH + 0.5);
+        ctx.lineTo(padLeft + plotW, modTop + activeModH + 0.5);
+        ctx.moveTo(padLeft, argTop + activeArgH + 0.5);
+        ctx.lineTo(padLeft + plotW, argTop + activeArgH + 0.5);
+        ctx.stroke();
+
+        // Modulus Track Ticks (0 to 5) inside scrubber
         const maxMod = 5;
-        ctx.textAlign = 'center';
+        ctx.font = '500 10px "JetBrains Mono", monospace';
         for (let r = 0; r <= maxMod; r++) {
           const x = padLeft + (r / maxMod) * plotW;
           const isUnit = r === 1;
-          ctx.strokeStyle = isUnit ? 'rgba(223, 255, 0, 0.45)' : 'rgba(148, 163, 184, 0.14)';
+          ctx.strokeStyle = isUnit ? 'rgba(223, 255, 0, 0.42)' : 'rgba(148, 163, 184, 0.12)';
           ctx.lineWidth = isUnit ? 1.5 : 1;
           ctx.beginPath();
-          ctx.moveTo(x, modTop);
-          ctx.lineTo(x, modTop + trackH);
+          ctx.moveTo(x, modTop + 1);
+          ctx.lineTo(x, modTop + activeModH);
           ctx.stroke();
 
-          ctx.fillStyle = isUnit ? '#dfff00' : 'rgba(148, 163, 184, 0.75)';
-          ctx.fillText(isUnit ? '1 (unit)' : `${r}`, x, modTop + trackH + 12);
+          ctx.strokeStyle = isUnit ? 'rgba(223, 255, 0, 0.7)' : 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, modTop + activeModH);
+          ctx.lineTo(x, modTop + activeModH + 4);
+          ctx.stroke();
+
+          ctx.textAlign = r === 0 ? 'left' : r === maxMod ? 'right' : 'center';
+          const lx = r === 0 ? 6 : r === maxMod ? w - 6 : x;
+          ctx.fillStyle = isUnit ? '#dfff00' : 'rgba(148, 163, 184, 0.78)';
+          ctx.fillText(isUnit ? '1 (unit)' : `${r}`, lx, modTop + trackH - 4);
         }
 
-        // Argument Track Ticks (0 to 2π)
+        // Argument Track Ticks (0 to 2π) inside scrubber
         const argTicks = [
           { rad: 0, radStr: '0', degStr: '0°' },
           { rad: Math.PI / 2, radStr: 'π/2', degStr: '90°' },
@@ -1204,18 +1318,26 @@
         for (let i = 0; i < argTicks.length; i++) {
           const t = argTicks[i];
           const x = padLeft + (t.rad / TWO_PI) * plotW;
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(x, argTop);
-          ctx.lineTo(x, argTop + trackH);
+          ctx.moveTo(x, argTop + 1);
+          ctx.lineTo(x, argTop + activeArgH);
           ctx.stroke();
 
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(x, argTop + activeArgH);
+          ctx.lineTo(x, argTop + activeArgH + 4);
+          ctx.stroke();
+
+          ctx.textAlign = i === 0 ? 'left' : i === argTicks.length - 1 ? 'right' : 'center';
+          const lx = i === 0 ? 6 : i === argTicks.length - 1 ? w - 6 : x;
           ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
-          ctx.fillText(state.unitMode === 'rad' ? t.radStr : t.degStr, x, argTop + trackH + 12);
+          ctx.fillText(state.unitMode === 'rad' ? t.radStr : t.degStr, lx, argTop + argTrackH - 4);
         }
 
-        // Subtle center guide lines
+        // Subtle center guide lines in the active scrubber area
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
         ctx.beginPath();
         ctx.moveTo(padLeft, modMidY);
@@ -1448,14 +1570,13 @@
 
         const active = IDENTITIES.find((x) => x.id === state.activeIdentityId);
         if (active) {
-          clearIdentityBtn.classList.remove('hidden');
           canvasOverlayBadge.classList.remove('hidden');
           canvasOverlayText.textContent = `${active.lhs} = ${active.rhs} — ${active.hint}`;
-          if (active.needsZ2 && !state.showZ2) setZ2Enabled(true);
         } else {
-          clearIdentityBtn.classList.add('hidden');
           canvasOverlayBadge.classList.add('hidden');
         }
+        setZ2Enabled(Boolean(active && active.needsZ2));
+        updateTopLegendVisibility();
       }
 
       const ftaPresetBtns = {};
@@ -1651,8 +1772,10 @@
           setTextCached('opsZ1', opsZ1Label, formatComplex(z1));
           setTextCached('opsZ2', opsZ2Label, formatComplex(state.z2));
           setTextCached('opsN', opsNVal, String(state.powerN));
+          setTextCached('opsRT', opsResultTitle, opRes.title);
           setTextCached('opsBT', opsBreakTitle, opRes.breakTitle);
           setTextCached('opsBR', opsBreakResult, formatComplex(opRes.val));
+          setTextCached('opsRS', opsResultSub, opRes.sub);
           setTextCached('opsBD', opsBreakDesc, opRes.desc);
           const mathHtml = opRes.lines.map((l) => `<div>${l}</div>`).join('');
           if (domCache.opsMath !== mathHtml) {
@@ -1684,16 +1807,22 @@
       // 9. UI CONTROLS & TABS
       // ==========================================
       function updateTopLegendVisibility() {
-        const hasAmberResult = state.activeTab === 'ops'
-          ? (state.activeOp !== 'conj' && (state.activeOp === 'pow' || state.activeOp === 'roots' || state.showZ2))
-          : state.showZ2;
-        legendResult.classList.toggle('hidden', !hasAmberResult);
+        const hasResult = state.activeTab === 'ops'
+          ? (state.activeOp === 'conj' || state.activeOp === 'pow' || state.activeOp === 'roots' || state.showZ2)
+          : state.activeTab === 'identities'
+            ? Boolean(state.activeIdentityId)
+            : state.showZ2;
+        legendResult.classList.toggle('hidden', !hasResult);
       }
 
       function setZ2Enabled(enabled) {
         state.showZ2 = enabled;
         legendZ2.classList.toggle('hidden', !enabled);
         opsZ2Wrap.classList.toggle('hidden', !enabled);
+        opsZ2Sliders.classList.toggle('opacity-40', !enabled);
+        opsZ2Sliders.classList.toggle('pointer-events-none', !enabled);
+        resetZ2Btn.classList.toggle('opacity-40', !enabled);
+        resetZ2Btn.classList.toggle('pointer-events-none', !enabled);
         updateTopLegendVisibility();
         if (enabled) {
           toggleZ2Btn.classList.remove('opacity-50');
@@ -1729,6 +1858,9 @@
         topLegendStandard.classList.toggle('hidden', isFta);
         topLegendFta.classList.toggle('hidden', !isFta);
         bottomLegendFta.classList.toggle('hidden', !isFta);
+        bottomCanvasContainer.className = isFta
+          ? 'flex-1 min-h-[240px] lg:min-h-0 flex flex-col relative'
+          : 'h-[216px] shrink-0 flex flex-col relative';
         if (isFta) {
           canvasOverlayBadge.classList.add('hidden');
         } else if (state.activeIdentityId) {
@@ -1754,7 +1886,6 @@
       tabOpsBtn.addEventListener('click', () => setActiveTab('ops'));
       tabIdentitiesBtn.addEventListener('click', () => setActiveTab('identities'));
       tabFtaBtn.addEventListener('click', () => setActiveTab('fta'));
-      clearIdentityBtn.addEventListener('click', () => setActiveIdentity(null));
 
       toggleRingsBtn.addEventListener('click', () => {
         state.showRings = !state.showRings;
@@ -1986,8 +2117,8 @@
         const ratio = (clampedX - waveMetrics.padLeft) / waveMetrics.plotW;
 
         if (isInitialDown) {
-          const { trackGap, argTop } = getBottomTrackLayout();
-          state.bottomDragTrack = y < argTop - trackGap * 0.5 ? 'mod' : 'arg';
+          const { argSectionTop } = getBottomTrackLayout();
+          state.bottomDragTrack = y < argSectionTop ? 'mod' : 'arg';
         }
 
         if (state.bottomDragTrack === 'mod') {
@@ -2087,14 +2218,14 @@
         waveMetrics.w = bw;
         waveMetrics.h = bh;
         waveMetrics.dpr = dpr;
-        waveMetrics.padLeft = 14;
-        waveMetrics.padRight = 14;
-        waveMetrics.padTop = 8;
-        waveMetrics.padBottom = 18;
-        waveMetrics.plotW = Math.max(40, bw - waveMetrics.padLeft - waveMetrics.padRight);
-        waveMetrics.plotH = Math.max(40, bh - waveMetrics.padTop - waveMetrics.padBottom);
-        waveMetrics.midY = waveMetrics.padTop + waveMetrics.plotH * 0.5;
-        waveMetrics.ampY = waveMetrics.plotH * 0.4;
+        waveMetrics.padLeft = 0;
+        waveMetrics.padRight = 0;
+        waveMetrics.padTop = 0;
+        waveMetrics.padBottom = 0;
+        waveMetrics.plotW = bw;
+        waveMetrics.plotH = bh;
+        waveMetrics.midY = bh * 0.5;
+        waveMetrics.ampY = bh * 0.4;
 
         ftaOutMetrics.w = bw;
         ftaOutMetrics.h = bh;
@@ -2174,7 +2305,7 @@
         }
 
         // Operation Geometric Overlays
-        if (state.activeTab === 'ops' || state.showZ2) {
+        if (state.activeTab === 'ops' || (state.activeTab !== 'identities' && state.showZ2)) {
           const op = state.activeTab === 'ops' ? state.activeOp : 'add';
           const z1 = state.z1, z2 = state.z2;
 
@@ -2182,27 +2313,27 @@
             const sumPx = complexToTopPx(cAdd(z1, z2));
             drawVector(ctx, p1, sumPx, 'rgba(184, 77, 255, 0.75)', 'rgba(184, 77, 255, 0.12)', 1.8, true);
             drawVector(ctx, p2, sumPx, 'rgba(223, 255, 0, 0.65)', 'rgba(223, 255, 0, 0.12)', 1.6, true);
-            drawVector(ctx, origin, sumPx, '#ffae00', 'rgba(255, 174, 0, 0.22)', 2.4, false);
+            drawVector(ctx, origin, sumPx, '#dc2626', 'rgba(220, 38, 38, 0.24)', 2.4, false);
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            ctx.drawImage(SPRITES.amber, sumPx.x - 14, sumPx.y - 14, 28, 28);
+            ctx.drawImage(SPRITES.result, sumPx.x - 14, sumPx.y - 14, 28, 28);
             ctx.restore();
           } else if ((op === 'sub' || op === 'mid') && state.showZ2) {
             const diff = cSub(z1, z2);
             const diffPx = complexToTopPx(diff);
             // Line connecting z2 and z1
-            drawVector(ctx, p2, p1, '#ffae00', 'rgba(255, 174, 0, 0.2)', 2.0, true);
+            drawVector(ctx, p2, p1, '#dc2626', 'rgba(220, 38, 38, 0.22)', 2.0, true);
             if (op === 'sub') {
-              drawVector(ctx, origin, diffPx, '#ffae00', 'rgba(255, 174, 0, 0.22)', 2.4, false);
+              drawVector(ctx, origin, diffPx, '#dc2626', 'rgba(220, 38, 38, 0.24)', 2.4, false);
               ctx.save();
               ctx.globalCompositeOperation = 'lighter';
-              ctx.drawImage(SPRITES.amber, diffPx.x - 14, diffPx.y - 14, 28, 28);
+              ctx.drawImage(SPRITES.result, diffPx.x - 14, diffPx.y - 14, 28, 28);
               ctx.restore();
             } else {
               const midPx = complexToTopPx({ re: (z1.re + z2.re) * 0.5, im: (z1.im + z2.im) * 0.5 });
               ctx.save();
               ctx.globalCompositeOperation = 'lighter';
-              ctx.drawImage(SPRITES.amber, midPx.x - 14, midPx.y - 14, 28, 28);
+              ctx.drawImage(SPRITES.result, midPx.x - 14, midPx.y - 14, 28, 28);
               ctx.restore();
             }
           } else if (op === 'mul' && state.showZ2) {
@@ -2210,7 +2341,7 @@
             const prodPx = complexToTopPx(prod);
             const th1 = cArg(z1), th2 = cArg(z2);
             // Rotation arc along r1 ring by angle th2
-            ctx.strokeStyle = 'rgba(255, 174, 0, 0.65)';
+            ctx.strokeStyle = 'rgba(220, 38, 38, 0.65)';
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(cx, cy, r1Px, -th1, -(th1 + th2), true);
@@ -2218,29 +2349,29 @@
 
             // Radial scaling line from rotated z1 to product
             const rotPt = complexToTopPx(cFromPolar(cAbs(z1), th1 + th2));
-            drawVector(ctx, rotPt, prodPx, 'rgba(255, 174, 0, 0.7)', 'rgba(255, 174, 0, 0.15)', 1.8, true);
-            drawVector(ctx, origin, prodPx, '#ffae00', 'rgba(255, 174, 0, 0.24)', 2.6, false);
+            drawVector(ctx, rotPt, prodPx, 'rgba(220, 38, 38, 0.72)', 'rgba(220, 38, 38, 0.16)', 1.8, true);
+            drawVector(ctx, origin, prodPx, '#dc2626', 'rgba(220, 38, 38, 0.26)', 2.6, false);
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            ctx.drawImage(SPRITES.amber, prodPx.x - 15, prodPx.y - 15, 30, 30);
+            ctx.drawImage(SPRITES.result, prodPx.x - 15, prodPx.y - 15, 30, 30);
             ctx.restore();
           } else if (op === 'div' && state.showZ2) {
             const quot = cDiv(z1, z2);
             if (Number.isFinite(quot.re)) {
               const qPx = complexToTopPx(quot);
-              drawVector(ctx, origin, qPx, '#ffae00', 'rgba(255, 174, 0, 0.24)', 2.6, false);
+              drawVector(ctx, origin, qPx, '#dc2626', 'rgba(220, 38, 38, 0.26)', 2.6, false);
               ctx.save();
               ctx.globalCompositeOperation = 'lighter';
-              ctx.drawImage(SPRITES.amber, qPx.x - 15, qPx.y - 15, 30, 30);
+              ctx.drawImage(SPRITES.result, qPx.x - 15, qPx.y - 15, 30, 30);
               ctx.restore();
             }
           } else if (op === 'conj') {
             const conjPx = complexToTopPx(cConj(z1));
-            drawVector(ctx, p1, conjPx, 'rgba(0, 243, 255, 0.65)', 'rgba(0, 243, 255, 0.15)', 1.6, true);
-            drawVector(ctx, origin, conjPx, '#00f3ff', 'rgba(0, 243, 255, 0.2)', 2.4, false);
+            drawVector(ctx, p1, conjPx, 'rgba(0, 243, 255, 0.55)', 'rgba(0, 243, 255, 0.15)', 1.5, true);
+            drawVector(ctx, origin, conjPx, '#dc2626', 'rgba(220, 38, 38, 0.24)', 2.6, false);
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            ctx.drawImage(SPRITES.cyan, conjPx.x - 14, conjPx.y - 14, 28, 28);
+            ctx.drawImage(SPRITES.result, conjPx.x - 15, conjPx.y - 15, 30, 30);
             ctx.restore();
           } else if (op === 'pow') {
             // Spiral of z^1 .. z^n
@@ -2249,8 +2380,8 @@
             for (let k = 2; k <= state.powerN; k++) {
               const pk = cPow(z1, k);
               const pkPx = complexToTopPx(pk);
-              drawVector(ctx, prevPx, pkPx, 'rgba(255, 174, 0, 0.7)', 'rgba(255, 174, 0, 0.14)', 1.8, false);
-              ctx.fillStyle = k === state.powerN ? '#ffae00' : 'rgba(255, 174, 0, 0.7)';
+              drawVector(ctx, prevPx, pkPx, 'rgba(220, 38, 38, 0.72)', 'rgba(220, 38, 38, 0.16)', 1.8, false);
+              ctx.fillStyle = k === state.powerN ? '#dc2626' : 'rgba(220, 38, 38, 0.72)';
               ctx.beginPath();
               ctx.arc(pkPx.x, pkPx.y, k === state.powerN ? 5 : 3.2, 0, TWO_PI);
               ctx.fill();
@@ -2266,14 +2397,14 @@
               pts.push(complexToTopPx(cFromPolar(rootR, baseTh + (k * TWO_PI) / n)));
             }
             // Ring of radius r^(1/n)
-            ctx.strokeStyle = 'rgba(255, 174, 0, 0.35)';
+            ctx.strokeStyle = 'rgba(220, 38, 38, 0.35)';
             ctx.lineWidth = 1.4;
             ctx.beginPath();
             ctx.arc(cx, cy, rootR * scale, 0, TWO_PI);
             ctx.stroke();
 
             // Regular n-gon
-            ctx.strokeStyle = '#ffae00';
+            ctx.strokeStyle = '#dc2626';
             ctx.lineWidth = 2;
             ctx.beginPath();
             pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
@@ -2281,8 +2412,8 @@
             ctx.stroke();
 
             pts.forEach((pt) => {
-              drawVector(ctx, origin, pt, 'rgba(255, 174, 0, 0.5)', 'rgba(255, 174, 0, 0.1)', 1.4, true);
-              ctx.fillStyle = '#ffae00';
+              drawVector(ctx, origin, pt, 'rgba(220, 38, 38, 0.5)', 'rgba(220, 38, 38, 0.12)', 1.4, true);
+              ctx.fillStyle = '#dc2626';
               ctx.beginPath();
               ctx.arc(pt.x, pt.y, 4.5, 0, TWO_PI);
               ctx.fill();
@@ -2292,10 +2423,228 @@
 
         // Identity visual overlay
         if (state.activeTab === 'identities' && state.activeIdentityId) {
-          const conjPx = complexToTopPx(cConj(state.z1));
-          if (['mod_sq', 'sum_sq', 're_part', 'im_part'].includes(state.activeIdentityId)) {
+          const z1 = state.z1, z2 = state.z2;
+          const id = state.activeIdentityId;
+
+          const drawLabel = (text, pt, color, dx = 10, dy = -10) => {
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.fillStyle = color;
+            ctx.fillText(text, Math.min(w - 110, Math.max(8, pt.x + dx)), Math.max(16, pt.y + dy));
+          };
+
+          if (id === 'mod_sq' || id === 'sum_sq') {
+            const conj = cConj(z1);
+            const conjPx = complexToTopPx(conj);
+            const r2 = z1.re * z1.re + z1.im * z1.im;
+            const resPx = complexToTopPx({ re: r2, im: 0 });
+
+            if (id === 'sum_sq') {
+              const axPx = complexToTopPx({ re: z1.re, im: 0 });
+              drawVector(ctx, origin, axPx, 'rgba(223, 255, 0, 0.55)', 'rgba(223, 255, 0, 0.1)', 1.6, true);
+              drawVector(ctx, axPx, p1, 'rgba(223, 255, 0, 0.55)', 'rgba(223, 255, 0, 0.1)', 1.6, true);
+            }
+
             drawVector(ctx, p1, conjPx, 'rgba(0, 243, 255, 0.7)', 'rgba(0, 243, 255, 0.15)', 1.8, true);
             drawVector(ctx, origin, conjPx, '#00f3ff', 'rgba(0, 243, 255, 0.2)', 2.2, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.cyan, conjPx.x - 14, conjPx.y - 14, 28, 28);
+            ctx.restore();
+            drawLabel('z̄₁', conjPx, '#00f3ff', 10, 14);
+
+            drawVector(ctx, origin, resPx, '#dc2626', 'rgba(220, 38, 38, 0.24)', 2.6, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.result, resPx.x - 15, resPx.y - 15, 30, 30);
+            ctx.restore();
+            drawLabel(id === 'mod_sq' ? '|z₁|²' : 'a²+b²', resPx, '#dc2626', 10, -10);
+          } else if (id === 're_part') {
+            const conjPx = complexToTopPx(cConj(z1));
+            const rePx = complexToTopPx({ re: z1.re, im: 0 });
+            drawVector(ctx, p1, conjPx, 'rgba(0, 243, 255, 0.7)', 'rgba(0, 243, 255, 0.15)', 1.8, true);
+            drawVector(ctx, origin, conjPx, '#00f3ff', 'rgba(0, 243, 255, 0.2)', 2.2, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.cyan, conjPx.x - 14, conjPx.y - 14, 28, 28);
+            ctx.restore();
+            drawLabel('z̄₁', conjPx, '#00f3ff', 10, 14);
+
+            drawVector(ctx, origin, rePx, '#dc2626', 'rgba(220, 38, 38, 0.24)', 2.6, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.result, rePx.x - 15, rePx.y - 15, 30, 30);
+            ctx.restore();
+            drawLabel('Re(z₁)', rePx, '#dc2626', 10, -10);
+          } else if (id === 'im_part') {
+            const conjPx = complexToTopPx(cConj(z1));
+            const imPx = complexToTopPx({ re: 0, im: z1.im });
+            drawVector(ctx, p1, conjPx, 'rgba(0, 243, 255, 0.7)', 'rgba(0, 243, 255, 0.15)', 1.8, true);
+            drawVector(ctx, origin, conjPx, '#00f3ff', 'rgba(0, 243, 255, 0.2)', 2.2, false);
+            drawVector(ctx, p1, imPx, 'rgba(220, 38, 38, 0.55)', 'rgba(220, 38, 38, 0.12)', 1.6, true);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.cyan, conjPx.x - 14, conjPx.y - 14, 28, 28);
+            ctx.restore();
+            drawLabel('z̄₁', conjPx, '#00f3ff', 10, 14);
+
+            drawVector(ctx, origin, imPx, '#dc2626', 'rgba(220, 38, 38, 0.24)', 2.6, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.result, imPx.x - 15, imPx.y - 15, 30, 30);
+            ctx.restore();
+            drawLabel('i·Im(z₁)', imPx, '#dc2626', 10, -10);
+          } else if (id === 'conj_add') {
+            const sum = cAdd(z1, z2);
+            const sumPx = complexToTopPx(sum);
+            const conj1 = cConj(z1);
+            const conj2 = cConj(z2);
+            const conj1Px = complexToTopPx(conj1);
+            const conj2Px = complexToTopPx(conj2);
+            const conjSumPx = complexToTopPx(cConj(sum));
+
+            // Original sum & vertical reflection chord
+            drawVector(ctx, origin, sumPx, 'rgba(223, 255, 0, 0.45)', 'rgba(223, 255, 0, 0.08)', 1.6, true);
+            drawVector(ctx, sumPx, conjSumPx, 'rgba(0, 243, 255, 0.7)', 'rgba(0, 243, 255, 0.15)', 1.8, true);
+            drawLabel('z₁+z₂', sumPx, 'rgba(223, 255, 0, 0.85)', 10, -10);
+
+            // Reflected vectors z̄₁, z̄₂ and their parallelogram
+            drawVector(ctx, origin, conj1Px, '#00f3ff', 'rgba(0, 243, 255, 0.18)', 2.0, false);
+            drawVector(ctx, origin, conj2Px, '#00f3ff', 'rgba(0, 243, 255, 0.18)', 2.0, false);
+            drawVector(ctx, conj1Px, conjSumPx, 'rgba(0, 243, 255, 0.65)', 'rgba(0, 243, 255, 0.1)', 1.6, true);
+            drawVector(ctx, conj2Px, conjSumPx, 'rgba(0, 243, 255, 0.65)', 'rgba(0, 243, 255, 0.1)', 1.6, true);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.cyan, conj1Px.x - 13, conj1Px.y - 13, 26, 26);
+            ctx.drawImage(SPRITES.cyan, conj2Px.x - 13, conj2Px.y - 13, 26, 26);
+            ctx.restore();
+            drawLabel('z̄₁', conj1Px, '#00f3ff', 10, 14);
+            drawLabel('z̄₂', conj2Px, '#00f3ff', 10, 14);
+
+            drawVector(ctx, origin, conjSumPx, '#dc2626', 'rgba(220, 38, 38, 0.26)', 2.6, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.result, conjSumPx.x - 15, conjSumPx.y - 15, 30, 30);
+            ctx.restore();
+            drawLabel('conj(z₁+z₂)', conjSumPx, '#dc2626', 10, 14);
+          } else if (id === 'conj_mul') {
+            const prod = cMul(z1, z2);
+            const prodPx = complexToTopPx(prod);
+            const conj1 = cConj(z1);
+            const conj2 = cConj(z2);
+            const conj1Px = complexToTopPx(conj1);
+            const conj2Px = complexToTopPx(conj2);
+            const conjProdPx = complexToTopPx(cConj(prod));
+
+            // Original product & vertical reflection chord
+            drawVector(ctx, origin, prodPx, 'rgba(223, 255, 0, 0.45)', 'rgba(223, 255, 0, 0.08)', 1.6, true);
+            drawVector(ctx, prodPx, conjProdPx, 'rgba(0, 243, 255, 0.7)', 'rgba(0, 243, 255, 0.15)', 1.8, true);
+            drawLabel('z₁·z₂', prodPx, 'rgba(223, 255, 0, 0.85)', 10, -10);
+
+            // Conjugates z̄₁, z̄₂ and angle negation arc
+            drawVector(ctx, origin, conj1Px, '#00f3ff', 'rgba(0, 243, 255, 0.18)', 2.0, false);
+            drawVector(ctx, origin, conj2Px, '#00f3ff', 'rgba(0, 243, 255, 0.18)', 2.0, false);
+            const th1 = cArg(z1), th2 = cArg(z2);
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.6)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r1Px, th1, th1 + th2, false);
+            ctx.stroke();
+
+            const rotConjPt = complexToTopPx(cFromPolar(cAbs(z1), -(th1 + th2)));
+            drawVector(ctx, rotConjPt, conjProdPx, 'rgba(220, 38, 38, 0.6)', 'rgba(220, 38, 38, 0.14)', 1.6, true);
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.cyan, conj1Px.x - 13, conj1Px.y - 13, 26, 26);
+            ctx.drawImage(SPRITES.cyan, conj2Px.x - 13, conj2Px.y - 13, 26, 26);
+            ctx.restore();
+            drawLabel('z̄₁', conj1Px, '#00f3ff', 10, 14);
+            drawLabel('z̄₂', conj2Px, '#00f3ff', 10, 14);
+
+            drawVector(ctx, origin, conjProdPx, '#dc2626', 'rgba(220, 38, 38, 0.26)', 2.6, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.result, conjProdPx.x - 15, conjProdPx.y - 15, 30, 30);
+            ctx.restore();
+            drawLabel('z̄₁·z̄₂', conjProdPx, '#dc2626', 10, 14);
+          } else if (id === 'mod_prod') {
+            const prod = cMul(z1, z2);
+            const prodPx = complexToTopPx(prod);
+            const th1 = cArg(z1), th2 = cArg(z2);
+            const r2Px = cAbs(z2) * scale;
+            const rProdPx = cAbs(prod) * scale;
+
+            // Concentric rings for |z₂| and |z₁·z₂|
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(184, 77, 255, 0.35)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r2Px, 0, TWO_PI);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(220, 38, 38, 0.45)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rProdPx, 0, TWO_PI);
+            ctx.stroke();
+            ctx.restore();
+
+            // Rotation arc along r1 ring by angle th2, then radial scaling to |z₁|·|z₂|
+            ctx.strokeStyle = 'rgba(220, 38, 38, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r1Px, -th1, -(th1 + th2), true);
+            ctx.stroke();
+
+            const rotPt = complexToTopPx(cFromPolar(cAbs(z1), th1 + th2));
+            drawVector(ctx, rotPt, prodPx, 'rgba(220, 38, 38, 0.72)', 'rgba(220, 38, 38, 0.16)', 1.8, true);
+            drawVector(ctx, origin, prodPx, '#dc2626', 'rgba(220, 38, 38, 0.26)', 2.6, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.result, prodPx.x - 15, prodPx.y - 15, 30, 30);
+            ctx.restore();
+            drawLabel(`|z₁·z₂|=${cAbs(prod).toFixed(2)}`, prodPx, '#dc2626', 10, -10);
+          } else if (id === 'demoivre') {
+            const n = state.powerN;
+            const r1 = cAbs(z1);
+            const th1 = cArg(z1);
+            const pn = cPow(z1, n);
+            const pnPx = complexToTopPx(pn);
+            const rNPx = Math.pow(r1, n) * scale;
+
+            // Target modulus ring r^n
+            if (rNPx > 1 && rNPx < Math.max(w, h) * 2) {
+              ctx.save();
+              ctx.setLineDash([4, 4]);
+              ctx.strokeStyle = 'rgba(220, 38, 38, 0.35)';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.arc(cx, cy, rNPx, 0, TWO_PI);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Spiral z1^1 .. z1^n
+            let prevPx = p1;
+            for (let k = 2; k <= n; k++) {
+              const pkPx = complexToTopPx(cPow(z1, k));
+              drawVector(ctx, prevPx, pkPx, 'rgba(220, 38, 38, 0.65)', 'rgba(220, 38, 38, 0.14)', 1.8, false);
+              if (k < n) {
+                ctx.fillStyle = 'rgba(220, 38, 38, 0.75)';
+                ctx.beginPath();
+                ctx.arc(pkPx.x, pkPx.y, 3.2, 0, TWO_PI);
+                ctx.fill();
+              }
+              prevPx = pkPx;
+            }
+
+            drawVector(ctx, origin, pnPx, '#dc2626', 'rgba(220, 38, 38, 0.26)', 2.6, false);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(SPRITES.result, pnPx.x - 15, pnPx.y - 15, 30, 30);
+            ctx.restore();
+            drawLabel(`z₁^${n}`, pnPx, '#dc2626', 10, -10);
           }
         }
 
@@ -2374,15 +2723,34 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.drawImage(bottomStaticLayer, 0, 0, w, h);
 
-        const { padLeft, plotW, trackH, modTop, argTop } = getBottomTrackLayout();
+        const { padLeft, plotW, rulerH, trackH, modTop, argTop } = getBottomTrackLayout();
+        const argTrackH = Math.max(28, h - argTop);
         const maxMod = 5;
 
         const r1 = cAbs(state.z1);
         const th1 = cArg(state.z1);
         const r2 = cAbs(state.z2);
         const th2 = cArg(state.z2);
-        const opRes = computeActiveOperationResult();
-        const resZ = opRes.val;
+        let resZ = { re: 0, im: 0 };
+        let showResult = false;
+        if (state.activeTab === 'ops') {
+          resZ = computeActiveOperationResult().val;
+          showResult = true;
+        } else if (state.activeTab === 'identities' && state.activeIdentityId) {
+          showResult = true;
+          const id = state.activeIdentityId;
+          if (id === 'mod_sq' || id === 'sum_sq') resZ = { re: r1 * r1, im: 0 };
+          else if (id === 're_part') resZ = { re: state.z1.re, im: 0 };
+          else if (id === 'im_part') resZ = { re: 0, im: state.z1.im };
+          else if (id === 'conj_add') resZ = cConj(cAdd(state.z1, state.z2));
+          else if (id === 'conj_mul') resZ = cConj(cMul(state.z1, state.z2));
+          else if (id === 'mod_prod') resZ = cMul(state.z1, state.z2);
+          else if (id === 'demoivre') resZ = cPow(state.z1, state.powerN);
+          else showResult = false;
+        } else if (state.showZ2) {
+          resZ = computeActiveOperationResult().val;
+          showResult = true;
+        }
         const hasRes = Number.isFinite(resZ.re) && Number.isFinite(resZ.im);
         const rRes = hasRes ? cAbs(resZ) : 0;
         const thRes = hasRes ? cArg(resZ) : 0;
@@ -2390,36 +2758,45 @@
         function drawTrackBar(topY, barH, ratio, color, glowColor, label, alignTop = false) {
           const clamped = Math.max(0, Math.min(1, ratio));
           const x = padLeft + clamped * plotW;
+          const activeH = Math.max(12, barH - rulerH);
+          const midY = topY + activeH * 0.5;
 
           ctx.fillStyle = glowColor;
-          ctx.fillRect(padLeft, topY + (barH - 6) * 0.5, clamped * plotW, 6);
+          ctx.fillRect(padLeft, midY - 3, clamped * plotW, 6);
 
           ctx.strokeStyle = color;
           ctx.lineWidth = 2.4;
           ctx.beginPath();
           ctx.moveTo(x, topY + 2);
-          ctx.lineTo(x, topY + barH - 2);
+          ctx.lineTo(x, topY + activeH - 1);
           ctx.stroke();
 
           ctx.fillStyle = color;
           ctx.beginPath();
-          ctx.arc(x, topY + barH * 0.5, 4.2, 0, TWO_PI);
+          ctx.arc(x, midY, 4.2, 0, TWO_PI);
           ctx.fill();
 
           if (label) {
             ctx.font = '700 10px "JetBrains Mono", monospace';
-            ctx.textAlign = clamped > 0.84 ? 'right' : 'left';
-            const lx = clamped > 0.84 ? x - 7 : x + 7;
-            const ly = alignTop ? topY + 11 : topY + barH - 6;
+            const alignRight = clamped > 0.84;
+            ctx.textAlign = alignRight ? 'right' : 'left';
+            const lx = alignRight ? Math.max(6, x - 7) : Math.min(w - 6, x + 7);
+            const ly = alignTop ? topY + 13 : topY + activeH - 6;
+
+            const tw = ctx.measureText(label).width;
+            const pillX = alignRight ? lx - tw - 4 : lx - 4;
+            ctx.fillStyle = 'rgba(6, 8, 15, 0.82)';
+            ctx.fillRect(pillX, ly - 10, tw + 8, 13);
+
+            ctx.fillStyle = color;
             ctx.fillText(label, lx, ly);
           }
         }
 
-        // Draw Result on both tracks (if z2 is shown or in Ops tab)
-        const showResult = state.showZ2 || state.activeTab === 'ops';
+        // Draw Result on both tracks (if active in Ops/Identities or z2 is shown)
         if (showResult && hasRes) {
           const isOverflow = rRes > maxMod;
-          drawTrackBar(modTop, trackH, rRes / maxMod, '#ffae00', 'rgba(255, 174, 0, 0.22)',
+          drawTrackBar(modTop, trackH, rRes / maxMod, '#dc2626', 'rgba(220, 38, 38, 0.24)',
             `res ${rRes.toFixed(2)}${isOverflow ? '→' : ''}`, true);
 
           if (state.activeTab === 'ops' && state.activeOp === 'roots') {
@@ -2427,11 +2804,11 @@
             const baseTh = th1 / n;
             for (let k = 0; k < n; k++) {
               const rkTh = normalizeAngle(baseTh + (k * TWO_PI) / n);
-              drawTrackBar(argTop, trackH, rkTh / TWO_PI, '#ffae00', 'rgba(255, 174, 0, 0.14)',
+              drawTrackBar(argTop, argTrackH, rkTh / TWO_PI, '#dc2626', 'rgba(220, 38, 38, 0.16)',
                 k === 0 ? `k=0` : '', true);
             }
           } else {
-            drawTrackBar(argTop, trackH, thRes / TWO_PI, '#ffae00', 'rgba(255, 174, 0, 0.22)',
+            drawTrackBar(argTop, argTrackH, thRes / TWO_PI, '#dc2626', 'rgba(220, 38, 38, 0.24)',
               `res ${formatAngle(thRes, state.unitMode)}`, true);
           }
         }
@@ -2440,14 +2817,14 @@
         if (state.showZ2) {
           drawTrackBar(modTop, trackH, r2 / maxMod, '#b84dff', 'rgba(184, 77, 255, 0.22)',
             `z₂ ${r2.toFixed(2)}`, false);
-          drawTrackBar(argTop, trackH, th2 / TWO_PI, '#b84dff', 'rgba(184, 77, 255, 0.22)',
+          drawTrackBar(argTop, argTrackH, th2 / TWO_PI, '#b84dff', 'rgba(184, 77, 255, 0.22)',
             `z₂ ${formatAngle(th2, state.unitMode)}`, false);
         }
 
         // Draw z1 (primary lime)
         drawTrackBar(modTop, trackH, r1 / maxMod, '#dfff00', 'rgba(223, 255, 0, 0.28)',
           `z₁ ${r1.toFixed(2)}`, true);
-        drawTrackBar(argTop, trackH, th1 / TWO_PI, '#dfff00', 'rgba(223, 255, 0, 0.28)',
+        drawTrackBar(argTop, argTrackH, th1 / TWO_PI, '#dfff00', 'rgba(223, 255, 0, 0.28)',
           `z₁ ${formatAngle(th1, state.unitMode)}`, true);
       }
 
