@@ -469,7 +469,12 @@
         bindUnitToggle,
         bindDashboardKeyboard,
         observeCanvasResize,
-        startAnimationLoop
+        startAnimationLoop,
+        createPlotCanvas,
+        drawLaserRay,
+        drawGlowVector,
+        drawCartesianGrid,
+        drawPolarSpokes
       } = window.MathDashboard;
 
       const EPSILON = 1e-7;
@@ -830,8 +835,6 @@
       const bottomCanvasWrapper = document.getElementById('bottomCanvasWrapper');
       const topCanvas = document.getElementById('topCanvas');
       const bottomCanvas = document.getElementById('bottomCanvas');
-      const topCtx = topCanvas.getContext('2d', { alpha: false });
-      const bottomCtx = bottomCanvas.getContext('2d', { alpha: false });
 
       const statusDot = document.getElementById('statusDot');
       const statusText = document.getElementById('statusText');
@@ -921,15 +924,51 @@
       });
 
       // ==========================================
-      // 5. OFFSCREEN STATIC LAYERS & METRICS
+      // 5. OFFSCREEN STATIC LAYERS & METRICS (SHARED PLOT COMPONENT)
       // ==========================================
-      const topStaticLayer = document.createElement('canvas');
-      const topStaticCtx = topStaticLayer.getContext('2d', { alpha: false });
-      const bottomStaticLayer = document.createElement('canvas');
-      const bottomStaticCtx = bottomStaticLayer.getContext('2d', { alpha: false });
+      const ftaOutMetrics = { w: 0, h: 0, dpr: 1, cx: 0, cy: 0, scale: 40 };
 
-      const topMetrics = { w: 0, h: 0, dpr: 1, cx: 0, cy: 0, scale: 60 }; // pixels per 1 unit
-      const waveMetrics = { w: 0, h: 0, dpr: 1, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0, plotW: 100, plotH: 100, midY: 50, ampY: 40 };
+      const topPlot = createPlotCanvas(topCanvas, topCanvasWrapper, {
+        bgColor: BG_COLOR,
+        initialMetrics: { cx: 0, cy: 0, scale: 60 },
+        onComputeMetrics: (m) => {
+          m.cx = m.w * 0.5;
+          m.cy = m.h * 0.5;
+          m.scale = Math.max(36, Math.min(m.w, m.h) / 6.2);
+        },
+        onBuildStatic: (ctx, m) => {
+          buildTopStaticLayer(ctx, m);
+        }
+      });
+      const topMetrics = topPlot.metrics;
+      const topCtx = topPlot.ctx;
+
+      const bottomPlot = createPlotCanvas(bottomCanvas, bottomCanvasWrapper, {
+        bgColor: BG_COLOR,
+        initialMetrics: { padLeft: 0, padRight: 0, padTop: 0, padBottom: 0, plotW: 100, plotH: 100, midY: 50, ampY: 40 },
+        onComputeMetrics: (m) => {
+          m.padLeft = 0;
+          m.padRight = 0;
+          m.padTop = 0;
+          m.padBottom = 0;
+          m.plotW = m.w;
+          m.plotH = m.h;
+          m.midY = m.h * 0.5;
+          m.ampY = m.h * 0.4;
+
+          ftaOutMetrics.w = m.w;
+          ftaOutMetrics.h = m.h;
+          ftaOutMetrics.dpr = m.dpr;
+          ftaOutMetrics.cx = m.w * 0.5;
+          ftaOutMetrics.cy = m.h * 0.5;
+          ftaOutMetrics.scale = Math.max(16, Math.min(m.w, m.h) / 10);
+        },
+        onBuildStatic: (ctx, m) => {
+          buildBottomStaticLayer(ctx, m);
+        }
+      });
+      const waveMetrics = bottomPlot.metrics;
+      const bottomCtx = bottomPlot.ctx;
 
       function getBottomTrackLayout() {
         const { w, h } = waveMetrics;
@@ -955,19 +994,9 @@
           argTop
         };
       }
-      const ftaOutMetrics = { w: 0, h: 0, dpr: 1, cx: 0, cy: 0, scale: 40 };
 
-      function rebuildTopStaticLayer() {
-        const { w, h, dpr, cx, cy, scale } = topMetrics;
-        if (w <= 0 || h <= 0) return;
-
-        topStaticLayer.width = Math.round(w * dpr);
-        topStaticLayer.height = Math.round(h * dpr);
-        const ctx = topStaticCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        ctx.fillStyle = BG_COLOR;
-        ctx.fillRect(0, 0, w, h);
+      function buildTopStaticLayer(ctx, m) {
+        const { w, h, cx, cy, scale } = m;
 
         // Ambient glow
         const bgGrad = ctx.createRadialGradient(cx, cy, scale * 0.1, cx, cy, Math.max(w, h) * 0.65);
@@ -979,19 +1008,8 @@
 
         // Cartesian grid (0.5 and 1.0 units)
         if (state.showGrid) {
-          const halfStep = scale * 0.5;
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.055)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          for (let x = cx % halfStep; x < w; x += halfStep) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-          for (let y = cy % halfStep; y < h; y += halfStep) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-          ctx.stroke();
-
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
-          ctx.beginPath();
-          for (let x = cx % scale; x < w; x += scale) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-          for (let y = cy % scale; y < h; y += scale) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-          ctx.stroke();
+          drawCartesianGrid(ctx, w, h, cx, cy, scale * 0.5, 'rgba(148, 163, 184, 0.055)', 1);
+          drawCartesianGrid(ctx, w, h, cx, cy, scale, 'rgba(148, 163, 184, 0.11)', 1);
         }
 
         // Concentric Modulus Rings & Polar Spokes
@@ -1024,19 +1042,8 @@
           }
 
           // Polar spokes every 30° & 45°
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-          ctx.lineWidth = 1;
           const spokeAngles = [Math.PI / 6, Math.PI / 4, Math.PI / 3, (2 * Math.PI) / 3, (3 * Math.PI) / 4, (5 * Math.PI) / 6];
-          const outer = maxRUnits * scale;
-          ctx.beginPath();
-          for (let i = 0; i < spokeAngles.length; i++) {
-            const a = spokeAngles[i];
-            const dx = Math.cos(a) * outer;
-            const dy = Math.sin(a) * outer;
-            ctx.moveTo(cx - dx, cy + dy);
-            ctx.lineTo(cx + dx, cy - dy);
-          }
-          ctx.stroke();
+          drawPolarSpokes(ctx, cx, cy, maxRUnits * scale, spokeAngles, 'rgba(148, 163, 184, 0.08)', 1);
         }
 
         // Main Real (X) & Imaginary (Y) Axes
@@ -1078,17 +1085,8 @@
         ctx.fillText('Im', cx + 8, 20);
       }
 
-      function rebuildBottomStaticLayer() {
-        const { w, h, dpr } = waveMetrics;
-        if (w <= 0 || h <= 0) return;
-
-        bottomStaticLayer.width = Math.round(w * dpr);
-        bottomStaticLayer.height = Math.round(h * dpr);
-        const ctx = bottomStaticCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        ctx.fillStyle = BG_COLOR;
-        ctx.fillRect(0, 0, w, h);
+      function buildBottomStaticLayer(ctx, m) {
+        const { w, h } = m;
 
         if (state.activeTab === 'fta') {
           // FTA Output P(z) Plane Static Grid
@@ -1096,12 +1094,7 @@
           const cy = h * 0.5;
           const scale = ftaOutMetrics.scale;
 
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          for (let x = cx % scale; x < w; x += scale) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-          for (let y = cy % scale; y < h; y += scale) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-          ctx.stroke();
+          drawCartesianGrid(ctx, w, h, cx, cy, scale, 'rgba(148, 163, 184, 0.08)', 1);
 
           ctx.strokeStyle = 'rgba(255, 174, 0, 0.25)';
           ctx.lineWidth = 1.25;
@@ -1650,10 +1643,7 @@
           setTextCached('opsRS', opsResultSub, opRes.sub);
           setTextCached('opsBD', opsBreakDesc, opRes.desc);
           const mathHtml = opRes.lines.map((l) => `<div>${l}</div>`).join('');
-          if (domCache.opsMath !== mathHtml) {
-            domCache.opsMath = mathHtml;
-            opsBreakMath.innerHTML = mathHtml;
-          }
+          setTextCached.html('opsMath', opsBreakMath, mathHtml);
         }
 
         if (state.activeTab === 'identities') {
@@ -1750,7 +1740,7 @@
         }
         updateTopLegendVisibility();
 
-        rebuildBottomStaticLayer();
+        bottomPlot.rebuildStatic();
         updateReadoutsAndDOM();
       }
 
@@ -1764,7 +1754,7 @@
         toggleRingsBtn.classList.toggle('opacity-50', !state.showRings);
         ringsDot.classList.toggle('bg-[#00f3ff]', state.showRings);
         ringsDot.classList.toggle('bg-slate-600', !state.showRings);
-        rebuildTopStaticLayer();
+        topPlot.rebuildStatic();
       });
 
       toggleGridBtn.addEventListener('click', () => {
@@ -1773,7 +1763,7 @@
         gridDot.classList.toggle('bg-slate-200', state.showGrid);
         gridDot.classList.toggle('shadow-[0_0_6px_#e2e8f0]', state.showGrid);
         gridDot.classList.toggle('bg-slate-600', !state.showGrid);
-        rebuildTopStaticLayer();
+        topPlot.rebuildStatic();
       });
 
       toggleZ2Btn.addEventListener('click', () => setZ2Enabled(!state.showZ2));
@@ -1792,7 +1782,7 @@
           notableArgEls.forEach((item) => {
             item.el.textContent = formatAngle(item.th, state.unitMode);
           });
-          rebuildBottomStaticLayer();
+          bottomPlot.rebuildStatic();
           updateReadoutsAndDOM();
         }
       });
@@ -1987,19 +1977,17 @@
         syncCoordinateSliders();
       }
 
-      bottomCanvas.addEventListener('pointerdown', (e) => {
-        if (state.activeTab === 'fta') return;
-        state.isDraggingBottom = true;
-        bottomCanvas.setPointerCapture(e.pointerId);
-        scrubBottomSpectrumFromEvent(e, true);
-      });
-      bottomCanvas.addEventListener('pointermove', (e) => {
-        if (state.isDraggingBottom) scrubBottomSpectrumFromEvent(e, false);
-      });
-      bottomCanvas.addEventListener('pointerup', (e) => {
-        if (state.isDraggingBottom) {
+      bottomPlot.bindScrub({
+        onStart: (e) => {
+          if (state.activeTab === 'fta') return;
+          state.isDraggingBottom = true;
+          scrubBottomSpectrumFromEvent(e, true);
+        },
+        onMove: (e) => {
+          if (state.isDraggingBottom) scrubBottomSpectrumFromEvent(e, false);
+        },
+        onEnd: () => {
           state.isDraggingBottom = false;
-          if (bottomCanvas.hasPointerCapture(e.pointerId)) bottomCanvas.releasePointerCapture(e.pointerId);
         }
       });
 
@@ -2034,46 +2022,8 @@
       // 11. RESIZE OBSERVER
       // ==========================================
       function resizeCanvases() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-        const tRect = topCanvasWrapper.getBoundingClientRect();
-        const tw = Math.max(100, tRect.width);
-        const th = Math.max(100, tRect.height);
-        topCanvas.width = Math.round(tw * dpr);
-        topCanvas.height = Math.round(th * dpr);
-        topMetrics.w = tw;
-        topMetrics.h = th;
-        topMetrics.dpr = dpr;
-        topMetrics.cx = tw * 0.5;
-        topMetrics.cy = th * 0.5;
-        topMetrics.scale = Math.max(36, Math.min(tw, th) / 6.2);
-
-        const bRect = bottomCanvasWrapper.getBoundingClientRect();
-        const bw = Math.max(100, bRect.width);
-        const bh = Math.max(100, bRect.height);
-        bottomCanvas.width = Math.round(bw * dpr);
-        bottomCanvas.height = Math.round(bh * dpr);
-        waveMetrics.w = bw;
-        waveMetrics.h = bh;
-        waveMetrics.dpr = dpr;
-        waveMetrics.padLeft = 0;
-        waveMetrics.padRight = 0;
-        waveMetrics.padTop = 0;
-        waveMetrics.padBottom = 0;
-        waveMetrics.plotW = bw;
-        waveMetrics.plotH = bh;
-        waveMetrics.midY = bh * 0.5;
-        waveMetrics.ampY = bh * 0.4;
-
-        ftaOutMetrics.w = bw;
-        ftaOutMetrics.h = bh;
-        ftaOutMetrics.dpr = dpr;
-        ftaOutMetrics.cx = bw * 0.5;
-        ftaOutMetrics.cy = bh * 0.5;
-        ftaOutMetrics.scale = Math.max(16, Math.min(bw, bh) / 10);
-
-        rebuildTopStaticLayer();
-        rebuildBottomStaticLayer();
+        topPlot.resize();
+        bottomPlot.resize();
       }
 
       observeCanvasResize([topCanvasWrapper, bottomCanvasWrapper], resizeCanvases);
@@ -2081,33 +2031,12 @@
       // ==========================================
       // 12. RENDERERS: STANDARD & FTA
       // ==========================================
-      function drawVector(ctx, fromPx, toPx, color, glowColor, width = 2.6, dashed = false) {
-        ctx.save();
-        if (dashed) ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = glowColor;
-        ctx.lineWidth = width + 4;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(fromPx.x, fromPx.y);
-        ctx.lineTo(toPx.x, toPx.y);
-        ctx.stroke();
-
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(fromPx.x, fromPx.y);
-        ctx.lineTo(toPx.x, toPx.y);
-        ctx.stroke();
-        ctx.restore();
-      }
+      const drawVector = drawGlowVector;
 
       function drawTopStandard(dt) {
-        const { w, h, dpr, cx, cy, scale } = topMetrics;
-        if (w <= 0 || h <= 0) return;
-
+        if (!topPlot.blitStatic()) return;
+        const { w, cx, cy, scale } = topMetrics;
         const ctx = topCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.drawImage(topStaticLayer, 0, 0, w, h);
 
         const origin = { x: cx, y: cy };
         const p1 = complexToTopPx(state.z1);
@@ -2505,30 +2434,15 @@
         topPool.updateAndDraw(ctx, dt, SPRITES.sparkWhite, SPRITES.sparkLime, 0.85);
 
         // Luminous primary z1 ray
+        drawLaserRay(ctx, cx, cy, p1.x, p1.y, {
+          auraWidth: 10,
+          coreColor: 'rgba(223, 255, 0, 0.78)',
+          coreWidth: 3.6,
+          hotWidth: 1.4
+        });
+
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = 'rgba(223, 255, 0, 0.22)';
-        ctx.lineWidth = 10;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(223, 255, 0, 0.78)';
-        ctx.lineWidth = 3.6;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
-
         ctx.drawImage(SPRITES.lime, p1.x - 18, p1.y - 18, 36, 36);
         ctx.restore();
 
@@ -2538,12 +2452,9 @@
       }
 
       function drawBottomSpectrum() {
-        const { w, h, dpr } = waveMetrics;
-        if (w <= 0 || h <= 0) return;
-
+        if (!bottomPlot.blitStatic()) return;
+        const { w, h } = waveMetrics;
         const ctx = bottomCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.drawImage(bottomStaticLayer, 0, 0, w, h);
 
         const { padLeft, plotW, rulerH, trackH, modTop, argTop } = getBottomTrackLayout();
         const argTrackH = Math.max(28, h - argTop);
@@ -2654,12 +2565,9 @@
       // 13. FTA WINDING NUMBER PROOF RENDERERS
       // ==========================================
       function drawFtaTopInputPlane() {
-        const { w, h, dpr, cx, cy, scale } = topMetrics;
-        if (w <= 0 || h <= 0) return;
-
+        if (!topPlot.blitStatic()) return;
+        const { cx, cy, scale } = topMetrics;
         const ctx = topCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.drawImage(topStaticLayer, 0, 0, w, h);
 
         const R = state.ftaR;
         const rPx = R * scale;
@@ -2716,12 +2624,9 @@
       }
 
       function drawFtaBottomOutputPlane(dt) {
-        const { w, h, dpr, cx, cy, scale } = ftaOutMetrics;
-        if (w <= 0 || h <= 0) return;
-
+        if (!bottomPlot.blitStatic()) return;
+        const { w, h, cx, cy, scale } = ftaOutMetrics;
         const ctx = bottomCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.drawImage(bottomStaticLayer, 0, 0, w, h);
 
         const preset = getActiveFtaPreset();
         const R = state.ftaR;

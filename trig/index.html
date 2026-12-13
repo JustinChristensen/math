@@ -283,7 +283,10 @@
         bindUnitToggle,
         bindDashboardKeyboard,
         observeCanvasResize,
-        startAnimationLoop
+        startAnimationLoop,
+        createPlotCanvas,
+        drawLaserRay,
+        drawCartesianGrid
       } = window.MathDashboard;
 
       const DEFAULT_PERIOD_SEC = 8.0;
@@ -364,8 +367,6 @@
       const waveWrapper = document.getElementById('waveChartWrapper');
       const unitCanvas = document.getElementById('unitCircleCanvas');
       const waveCanvas = document.getElementById('waveChartCanvas');
-      const unitCtx = unitCanvas.getContext('2d', { alpha: false });
-      const waveCtx = waveCanvas.getContext('2d', { alpha: false });
 
       const btnRad = document.getElementById('btnRad');
       const btnDeg = document.getElementById('btnDeg');
@@ -407,123 +408,113 @@
       const SPRITES = createBaseSprites();
 
       // ==========================================
-      // 4. OFFSCREEN STATIC LAYER CACHES
+      // 4. OFFSCREEN STATIC LAYER CACHES (SHARED PLOT COMPONENT)
       // ==========================================
-      const unitStaticLayer = document.createElement('canvas');
-      const unitStaticCtx = unitStaticLayer.getContext('2d', { alpha: false });
+      const unitPlot = createPlotCanvas(unitCanvas, unitWrapper, {
+        bgColor: BG_COLOR,
+        initialMetrics: { cx: 0, cy: 0, R: 100 },
+        onComputeMetrics: (m) => {
+          m.cx = m.w * 0.5;
+          m.cy = m.h * 0.5 + 10;
+          m.R = Math.max(60, Math.min(m.w, m.h - 46) * 0.36);
+        },
+        onBuildStatic: (ctx, m) => {
+          const { w, h, cx, cy, R } = m;
 
-      const waveStaticLayer = document.createElement('canvas');
-      const waveStaticCtx = waveStaticLayer.getContext('2d', { alpha: false });
+          // Subtle ambient center glow
+          const bgGrad = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 1.65);
+          bgGrad.addColorStop(0, 'rgba(223, 255, 0, 0.05)');
+          bgGrad.addColorStop(0.55, 'rgba(0, 243, 255, 0.025)');
+          bgGrad.addColorStop(1, 'rgba(6, 8, 15, 0)');
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, w, h);
 
-      const unitMetrics = { w: 0, h: 0, dpr: 1, cx: 0, cy: 0, R: 100 };
-      const waveMetrics = { w: 0, h: 0, dpr: 1, padLeft: 44, padRight: 24, padTop: 24, padBottom: 28, plotW: 100, plotH: 100, midY: 50, ampY: 40 };
+          // Cartesian grid lines
+          drawCartesianGrid(ctx, w, h, cx, cy, R / 2, 'rgba(148, 163, 184, 0.07)', 1);
 
-      function rebuildUnitStaticLayer() {
-        const { w, h, dpr, cx, cy, R } = unitMetrics;
-        if (w <= 0 || h <= 0) return;
-
-        unitStaticLayer.width = Math.round(w * dpr);
-        unitStaticLayer.height = Math.round(h * dpr);
-        const ctx = unitStaticCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        // Background
-        ctx.fillStyle = BG_COLOR;
-        ctx.fillRect(0, 0, w, h);
-
-        // Subtle ambient center glow
-        const bgGrad = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 1.65);
-        bgGrad.addColorStop(0, 'rgba(223, 255, 0, 0.05)');
-        bgGrad.addColorStop(0.55, 'rgba(0, 243, 255, 0.025)');
-        bgGrad.addColorStop(1, 'rgba(6, 8, 15, 0)');
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, w, h);
-
-        // Cartesian grid lines
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
-        ctx.lineWidth = 1;
-        const step = R / 2;
-        ctx.beginPath();
-        for (let x = cx % step; x < w; x += step) {
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, h);
-        }
-        for (let y = cy % step; y < h; y += step) {
-          ctx.moveTo(0, y);
-          ctx.lineTo(w, y);
-        }
-        ctx.stroke();
-
-        // Main X & Y Axes
-        ctx.strokeStyle = 'rgba(223, 255, 0, 0.25)';
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.moveTo(16, cy);
-        ctx.lineTo(w - 16, cy);
-        ctx.moveTo(cx, 38);
-        ctx.lineTo(cx, h - 16);
-        ctx.stroke();
-
-        // Base Unit Circle Ring (multi-stroke neon glow without shadowBlur)
-        ctx.strokeStyle = 'rgba(223, 255, 0, 0.10)';
-        ctx.lineWidth = 8;
-        ctx.beginPath();
-        ctx.arc(cx, cy, R, 0, TWO_PI);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(223, 255, 0, 0.34)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, R, 0, TWO_PI);
-        ctx.stroke();
-
-        // Cardinal tick markers & coordinate labels
-        const cardinals = [
-          { a: 0, label: '(1, 0)', dx: 10, dy: 4, align: 'left' },
-          { a: Math.PI / 2, label: '(0, 1)', dx: 0, dy: -11, align: 'center' },
-          { a: Math.PI, label: '(-1, 0)', dx: -10, dy: 4, align: 'right' },
-          { a: (3 * Math.PI) / 2, label: '(0, -1)', dx: 0, dy: 16, align: 'center' }
-        ];
-        ctx.font = '600 11px "JetBrains Mono", monospace';
-        for (let i = 0; i < cardinals.length; i++) {
-          const pt = cardinals[i];
-          const px = cx + Math.cos(pt.a) * R;
-          const py = cy - Math.sin(pt.a) * R;
-          ctx.fillStyle = '#dfff00';
+          // Main X & Y Axes
+          ctx.strokeStyle = 'rgba(223, 255, 0, 0.25)';
+          ctx.lineWidth = 1.25;
           ctx.beginPath();
-          ctx.arc(px, py, 3, 0, TWO_PI);
-          ctx.fill();
+          ctx.moveTo(16, cy);
+          ctx.lineTo(w - 16, cy);
+          ctx.moveTo(cx, 38);
+          ctx.lineTo(cx, h - 16);
+          ctx.stroke();
 
-          ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
-          ctx.textAlign = pt.align;
-          ctx.fillText(pt.label, px + pt.dx, py + pt.dy);
-        }
-
-        // Intersection angle markers at pi/4 and 5pi/4
-        const interAngles = [Math.PI / 4, (5 * Math.PI) / 4];
-        ctx.fillStyle = 'rgba(223, 255, 0, 0.75)';
-        for (let i = 0; i < interAngles.length; i++) {
-          const ia = interAngles[i];
-          const ix = cx + Math.cos(ia) * R;
-          const iy = cy - Math.sin(ia) * R;
+          // Base Unit Circle Ring (multi-stroke neon glow without shadowBlur)
+          ctx.strokeStyle = 'rgba(223, 255, 0, 0.10)';
+          ctx.lineWidth = 8;
           ctx.beginPath();
-          ctx.arc(ix, iy, 3.2, 0, TWO_PI);
-          ctx.fill();
+          ctx.arc(cx, cy, R, 0, TWO_PI);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(223, 255, 0, 0.34)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R, 0, TWO_PI);
+          ctx.stroke();
+
+          // Cardinal tick markers & coordinate labels
+          const cardinals = [
+            { a: 0, label: '(1, 0)', dx: 10, dy: 4, align: 'left' },
+            { a: Math.PI / 2, label: '(0, 1)', dx: 0, dy: -11, align: 'center' },
+            { a: Math.PI, label: '(-1, 0)', dx: -10, dy: 4, align: 'right' },
+            { a: (3 * Math.PI) / 2, label: '(0, -1)', dx: 0, dy: 16, align: 'center' }
+          ];
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          for (let i = 0; i < cardinals.length; i++) {
+            const pt = cardinals[i];
+            const px = cx + Math.cos(pt.a) * R;
+            const py = cy - Math.sin(pt.a) * R;
+            ctx.fillStyle = '#dfff00';
+            ctx.beginPath();
+            ctx.arc(px, py, 3, 0, TWO_PI);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+            ctx.textAlign = pt.align;
+            ctx.fillText(pt.label, px + pt.dx, py + pt.dy);
+          }
+
+          // Intersection angle markers at pi/4 and 5pi/4
+          const interAngles = [Math.PI / 4, (5 * Math.PI) / 4];
+          ctx.fillStyle = 'rgba(223, 255, 0, 0.75)';
+          for (let i = 0; i < interAngles.length; i++) {
+            const ia = interAngles[i];
+            const ix = cx + Math.cos(ia) * R;
+            const iy = cy - Math.sin(ia) * R;
+            ctx.beginPath();
+            ctx.arc(ix, iy, 3.2, 0, TWO_PI);
+            ctx.fill();
+          }
         }
-      }
+      });
+      const unitMetrics = unitPlot.metrics;
+      const unitCtx = unitPlot.ctx;
 
-      function rebuildWaveStaticLayer() {
-        const { w, h, dpr, padLeft, padRight, padTop, padBottom, plotW, plotH, midY, ampY } = waveMetrics;
-        if (w <= 0 || h <= 0) return;
+      const wavePlot = createPlotCanvas(waveCanvas, waveWrapper, {
+        bgColor: BG_COLOR,
+        initialMetrics: { padLeft: 44, padRight: 24, padTop: 24, padBottom: 28, plotW: 100, plotH: 100, midY: 50, ampY: 40 },
+        onComputeMetrics: (m) => {
+          m.padLeft = 44;
+          m.padRight = 22;
+          m.padTop = 24;
+          m.padBottom = 26;
+          m.plotW = Math.max(40, m.w - m.padLeft - m.padRight);
+          m.plotH = Math.max(40, m.h - m.padTop - m.padBottom);
+          m.midY = m.padTop + m.plotH * 0.5;
+          m.ampY = m.plotH * 0.42;
+        },
+        onBuildStatic: (ctx, m) => {
+          buildWaveStaticLayer(ctx, m);
+        }
+      });
+      const waveMetrics = wavePlot.metrics;
+      const waveCtx = wavePlot.ctx;
 
-        waveStaticLayer.width = Math.round(w * dpr);
-        waveStaticLayer.height = Math.round(h * dpr);
-        const ctx = waveStaticCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        // Background
-        ctx.fillStyle = BG_COLOR;
-        ctx.fillRect(0, 0, w, h);
+      function buildWaveStaticLayer(ctx, m) {
+        const { padLeft, padTop, plotW, plotH, midY, ampY } = m;
 
         // Horizontal Y grid lines (+1, +0.5, 0, -0.5, -1)
         const yLevels = [1, 0.5, 0, -0.5, -1];
@@ -1390,7 +1381,7 @@
         state,
         onChange: () => {
           updateNotableAnglesUnitLabels();
-          rebuildWaveStaticLayer();
+          wavePlot.rebuildStatic();
         }
       });
 
@@ -1476,46 +1467,28 @@
       });
 
       // Unit Circle pointer interactions
-      unitCanvas.addEventListener('pointerdown', (e) => {
-        state.isDraggingUnit = true;
-        state.draggingTarget = 'theta';
-        unitCanvas.setPointerCapture(e.pointerId);
-        scrubUnitFromEvent(e, true);
-      });
-
-      unitCanvas.addEventListener('pointermove', (e) => {
-        if (!state.isDraggingUnit) return;
-        scrubUnitFromEvent(e, false);
-      });
-
-      unitCanvas.addEventListener('pointerup', (e) => {
-        if (state.isDraggingUnit) {
+      unitPlot.bindScrub({
+        onStart: (e) => {
+          state.isDraggingUnit = true;
+          state.draggingTarget = 'theta';
+          scrubUnitFromEvent(e, true);
+        },
+        onMove: (e) => scrubUnitFromEvent(e, false),
+        onEnd: () => {
           state.isDraggingUnit = false;
           state.draggingTarget = 'theta';
-          if (unitCanvas.hasPointerCapture(e.pointerId)) {
-            unitCanvas.releasePointerCapture(e.pointerId);
-          }
         }
       });
 
       // Sinusoidal Wave pointer interactions
-      waveCanvas.addEventListener('pointerdown', (e) => {
-        state.isDraggingWave = true;
-        waveCanvas.setPointerCapture(e.pointerId);
-        scrubWaveFromEvent(e);
-      });
-
-      waveCanvas.addEventListener('pointermove', (e) => {
-        if (!state.isDraggingWave) return;
-        scrubWaveFromEvent(e);
-      });
-
-      waveCanvas.addEventListener('pointerup', (e) => {
-        if (state.isDraggingWave) {
+      wavePlot.bindScrub({
+        onStart: (e) => {
+          state.isDraggingWave = true;
+          scrubWaveFromEvent(e);
+        },
+        onMove: (e) => scrubWaveFromEvent(e),
+        onEnd: () => {
           state.isDraggingWave = false;
-          if (waveCanvas.hasPointerCapture(e.pointerId)) {
-            waveCanvas.releasePointerCapture(e.pointerId);
-          }
         }
       });
 
@@ -1523,41 +1496,8 @@
       // 10. RESPONSIVE CANVAS RESIZE HANDLING
       // ==========================================
       function resizeCanvases() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-        // Unit Circle metrics
-        const uRect = unitWrapper.getBoundingClientRect();
-        const uw = Math.max(100, uRect.width);
-        const uh = Math.max(100, uRect.height);
-        unitCanvas.width = Math.round(uw * dpr);
-        unitCanvas.height = Math.round(uh * dpr);
-        unitMetrics.w = uw;
-        unitMetrics.h = uh;
-        unitMetrics.dpr = dpr;
-        unitMetrics.cx = uw * 0.5;
-        unitMetrics.cy = uh * 0.5 + 10;
-        unitMetrics.R = Math.max(60, Math.min(uw, uh - 46) * 0.36);
-
-        // Wave Chart metrics
-        const wRect = waveWrapper.getBoundingClientRect();
-        const ww = Math.max(100, wRect.width);
-        const wh = Math.max(100, wRect.height);
-        waveCanvas.width = Math.round(ww * dpr);
-        waveCanvas.height = Math.round(wh * dpr);
-        waveMetrics.w = ww;
-        waveMetrics.h = wh;
-        waveMetrics.dpr = dpr;
-        waveMetrics.padLeft = 44;
-        waveMetrics.padRight = 22;
-        waveMetrics.padTop = 24;
-        waveMetrics.padBottom = 26;
-        waveMetrics.plotW = Math.max(40, ww - waveMetrics.padLeft - waveMetrics.padRight);
-        waveMetrics.plotH = Math.max(40, wh - waveMetrics.padTop - waveMetrics.padBottom);
-        waveMetrics.midY = waveMetrics.padTop + waveMetrics.plotH * 0.5;
-        waveMetrics.ampY = waveMetrics.plotH * 0.42;
-
-        rebuildUnitStaticLayer();
-        rebuildWaveStaticLayer();
+        unitPlot.resize();
+        wavePlot.resize();
       }
 
       observeCanvasResize([unitWrapper, waveWrapper], resizeCanvases);
@@ -1566,14 +1506,9 @@
       // 11. DYNAMIC FRAME RENDERERS
       // ==========================================
       function drawUnitCircle(dt) {
-        const { w, h, dpr, cx, cy, R } = unitMetrics;
-        if (w <= 0 || h <= 0) return;
-
+        if (!unitPlot.blitStatic()) return;
+        const { w, h, cx, cy, R } = unitMetrics;
         const ctx = unitCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        // 1. Blit pre-rendered static background, grid, axes, and base ring
-        ctx.drawImage(unitStaticLayer, 0, 0, w, h);
 
         const theta = state.theta;
         const cosA = Math.cos(theta);
@@ -1724,35 +1659,11 @@
         rayPool.updateAndDraw(ctx, dt, SPRITES.sparkWhite, SPRITES.sparkLime, 0.9);
 
         // 6. Luminous Rotating Laser Ray (Multi-layer additive glow + white-hot core)
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-
-        // Outer lime aura
-        ctx.strokeStyle = 'rgba(223, 255, 0, 0.22)';
-        ctx.lineWidth = 11;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(tipX, tipY);
-        ctx.stroke();
-
-        // Mid neon lime core
-        ctx.strokeStyle = 'rgba(223, 255, 0, 0.72)';
-        ctx.lineWidth = 4.2;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(tipX, tipY);
-        ctx.stroke();
-
-        // White-hot laser center
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(tipX, tipY);
-        ctx.stroke();
+        drawLaserRay(ctx, cx, cy, tipX, tipY, { auraWidth: 11, coreWidth: 4.2, hotWidth: 1.6 });
 
         // 7. Glowing Sprite Beacons on Key Vertices
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(SPRITES.cyan, tipX - 12, cy - 12, 24, 24);
         ctx.drawImage(SPRITES.lime, tipX - 18, tipY - 18, 36, 36);
         ctx.restore();
@@ -1993,14 +1904,9 @@
       }
 
       function drawWaveChart(dt) {
-        const { w, h, dpr, padLeft, padTop, plotW, plotH, midY, ampY } = waveMetrics;
-        if (w <= 0 || h <= 0) return;
-
+        if (!wavePlot.blitStatic()) return;
+        const { padLeft, padTop, plotW, plotH, midY, ampY } = waveMetrics;
         const ctx = waveCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        // 1. Blit pre-rendered static wave curves, grid, axes, and intersection markers
-        ctx.drawImage(waveStaticLayer, 0, 0, w, h);
 
         const theta = state.theta;
         const ratio = theta / TWO_PI;
@@ -2022,31 +1928,12 @@
         wavePool.updateAndDraw(ctx, dt, SPRITES.sparkWhite, SPRITES.sparkLime, 0.9);
 
         // 4. Synchronized Luminous Vertical Scrubber Bar (matching the ray glow)
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-
-        ctx.strokeStyle = 'rgba(223, 255, 0, 0.22)';
-        ctx.lineWidth = 9;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(curX, padTop - 4);
-        ctx.lineTo(curX, padTop + plotH + 4);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(223, 255, 0, 0.65)';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(curX, padTop - 4);
-        ctx.lineTo(curX, padTop + plotH + 4);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(curX, padTop - 4);
-        ctx.lineTo(curX, padTop + plotH + 4);
-        ctx.stroke();
-        ctx.restore();
+        drawLaserRay(ctx, curX, padTop - 4, curX, padTop + plotH + 4, {
+          auraWidth: 9,
+          coreColor: 'rgba(223, 255, 0, 0.65)',
+          coreWidth: 3.5,
+          hotWidth: 1.4
+        });
 
         // Top scrubber handle pill
         ctx.fillStyle = '#dfff00';

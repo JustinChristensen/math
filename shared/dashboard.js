@@ -128,12 +128,19 @@
 
   function createTextCache() {
     const cache = Object.create(null);
-    return function setTextCached(key, el, val) {
+    function setTextCached(key, el, val) {
       if (cache[key] !== val) {
         cache[key] = val;
         el.textContent = val;
       }
+    }
+    setTextCached.html = function setHtmlCached(key, el, val) {
+      if (cache[key] !== val) {
+        cache[key] = val;
+        el.innerHTML = val;
+      }
     };
+    return setTextCached;
   }
 
   function updatePauseStatusUI({ statusDot, statusText, isPaused, rotationPeriodSec, pausedText, activeText }) {
@@ -252,6 +259,176 @@
     requestAnimationFrame(tick);
   }
 
+  function createPlotCanvas(canvas, wrapper, options = {}) {
+    const bgColor = options.bgColor || '#06080f';
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const staticLayer = document.createElement('canvas');
+    const staticCtx = staticLayer.getContext('2d', { alpha: false });
+    const metrics = Object.assign({ w: 0, h: 0, dpr: 1 }, options.initialMetrics || {});
+
+    function rebuildStatic() {
+      const { w, h, dpr } = metrics;
+      if (w <= 0 || h <= 0) return;
+      staticLayer.width = Math.round(w * dpr);
+      staticLayer.height = Math.round(h * dpr);
+      staticCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      staticCtx.fillStyle = bgColor;
+      staticCtx.fillRect(0, 0, w, h);
+      if (options.onBuildStatic) {
+        options.onBuildStatic(staticCtx, metrics);
+      }
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = wrapper.getBoundingClientRect();
+      const w = Math.max(100, rect.width);
+      const h = Math.max(100, rect.height);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      metrics.w = w;
+      metrics.h = h;
+      metrics.dpr = dpr;
+      if (options.onComputeMetrics) {
+        options.onComputeMetrics(metrics);
+      }
+      rebuildStatic();
+    }
+
+    function blitStatic() {
+      const { w, h, dpr } = metrics;
+      if (w <= 0 || h <= 0) return false;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.drawImage(staticLayer, 0, 0, w, h);
+      return true;
+    }
+
+    function bindScrub({ onStart, onMove, onEnd }) {
+      let dragging = false;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        if (onStart) onStart(e);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        if (onMove) onMove(e);
+      });
+
+      function endDrag(e) {
+        if (!dragging) return;
+        dragging = false;
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+        if (onEnd) onEnd(e);
+      }
+
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+    }
+
+    return {
+      canvas,
+      ctx,
+      staticLayer,
+      staticCtx,
+      metrics,
+      resize,
+      rebuildStatic,
+      blitStatic,
+      bindScrub
+    };
+  }
+
+  function drawLaserRay(ctx, x1, y1, x2, y2, opts = {}) {
+    const auraColor = opts.auraColor || 'rgba(223, 255, 0, 0.22)';
+    const coreColor = opts.coreColor || 'rgba(223, 255, 0, 0.72)';
+    const hotColor = opts.hotColor || '#ffffff';
+    const auraWidth = opts.auraWidth || 10;
+    const coreWidth = opts.coreWidth || 3.8;
+    const hotWidth = opts.hotWidth || 1.5;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+
+    ctx.strokeStyle = auraColor;
+    ctx.lineWidth = auraWidth;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = coreColor;
+    ctx.lineWidth = coreWidth;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = hotColor;
+    ctx.lineWidth = hotWidth;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawGlowVector(ctx, fromPx, toPx, color, glowColor, width = 2.6, dashed = false) {
+    ctx.save();
+    if (dashed) ctx.setLineDash([5, 4]);
+    ctx.lineCap = 'round';
+
+    ctx.strokeStyle = glowColor;
+    ctx.lineWidth = width + 5;
+    ctx.beginPath();
+    ctx.moveTo(fromPx.x, fromPx.y);
+    ctx.lineTo(toPx.x, toPx.y);
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(fromPx.x, fromPx.y);
+    ctx.lineTo(toPx.x, toPx.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCartesianGrid(ctx, w, h, cx, cy, step, color = 'rgba(148, 163, 184, 0.08)', lineWidth = 1) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    for (let x = cx % step; x < w; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = cy % step; y < h; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+  }
+
+  function drawPolarSpokes(ctx, cx, cy, radius, angles, color = 'rgba(148, 163, 184, 0.08)', lineWidth = 1) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    for (let i = 0; i < angles.length; i++) {
+      const a = angles[i];
+      const dx = Math.cos(a) * radius;
+      const dy = Math.sin(a) * radius;
+      ctx.moveTo(cx - dx, cy + dy);
+      ctx.lineTo(cx + dx, cy - dy);
+    }
+    ctx.stroke();
+  }
+
   global.MathDashboard = {
     TWO_PI,
     normalizeAngle,
@@ -265,6 +442,11 @@
     bindUnitToggle,
     bindDashboardKeyboard,
     observeCanvasResize,
-    startAnimationLoop
+    startAnimationLoop,
+    createPlotCanvas,
+    drawLaserRay,
+    drawGlowVector,
+    drawCartesianGrid,
+    drawPolarSpokes
   };
 })(window);
